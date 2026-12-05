@@ -495,10 +495,11 @@ const SCM = {
       hubfail: {
         lesson: "If everything flows through one node, that node is your biggest risk. Companies add a second hub, or at least an emergency plan.",
         fixes: {
-          restart: { grade: "great", label: "Have an emergency plan for the hub", body: "(Body: CPR and a defibrillator restart the heart. There's no second heart, so this is the body's only backup)", result: "The hub restarts and the network comes back online. The emergency plan saved the chain." },
-          trucks:  { grade: "bad", label: "Buy more trucks", body: "(Body: more blood vessels)", result: "More roads don't help while the hub is down." }
+          backup:  { grade: "good", label: "Open a second hub", body: "(Body: a heart-lung machine takes over during heart surgery)", result: "The backup hub keeps every store supplied, but slower and at a high cost. Smart for a company, but a body can't carry a spare heart." },
+          trucks:  { grade: "bad", label: "Buy more trucks", body: "(Body: more blood vessels)", result: "More roads don't help while the hub is down." },
+          restart: { grade: "great", label: "Have an emergency plan for the hub", body: "(Body: CPR and a defibrillator restart the heart. There's no second heart, so this is the body's only backup)", result: "The hub restarts and the network comes back online. The emergency plan saved the chain." }
         },
-        case: { company: "Toyota, 2022", text: "A cyberattack hit one key parts supplier. Toyota had to stop all 14 of its plants in Japan for a day.", url: "https://www.theregister.com/2022/03/01/toyota_shuts_plants/" }
+        case: { company: "Ocado, 2019", text: "A fire destroyed Ocado's robot warehouse in Andover, a single hub handling about 10% of its UK orders. Rebuilding it took over two years.", url: "https://www.insurancejournal.com/news/international/2019/02/06/516923.htm" }
       },
       fever: {
         lesson: "A bad plan makes good execution harmful. Check and correct the forecast, don't just push the team harder.",
@@ -580,10 +581,11 @@ const SCM = {
       hubfail: {
         lesson: "لو كل شي يمر من نقطة وحدة، هالنقطة هي أكبر خطر عليك. الشركات تضيف مركز ثاني، أو على الأقل خطة طوارئ.",
         fixes: {
-          restart: { grade: "great", label: "جهّز خطة طوارئ للمركز", body: "(الجسم: الإنعاش القلبي وجهاز الصدمات يرجّعون القلب يشتغل. ما فيه قلب ثاني، فهذي الخطة الاحتياطية الوحيدة)", result: "المركز رجع يشتغل والشبكة رجعت. خطة الطوارئ أنقذت السلسلة." },
-          trucks:  { grade: "bad", label: "اشترِ شاحنات أكثر", body: "(الجسم: أوعية دموية أكثر)", result: "طرق أكثر ما تفيد والمركز واقف." }
+          backup:  { grade: "good", label: "افتح مركز ثاني", body: "(الجسم: جهاز القلب والرئة الصناعي يشتغل بدال القلب وقت العملية)", result: "المركز الاحتياطي يخلي كل المحلات توصلها البضاعة، بس أبطأ وبتكلفة عالية. فكرة ذكية للشركات، بس الجسم ما يقدر يشيل قلب احتياطي." },
+          trucks:  { grade: "bad", label: "اشترِ شاحنات أكثر", body: "(الجسم: أوعية دموية أكثر)", result: "طرق أكثر ما تفيد والمركز واقف." },
+          restart: { grade: "great", label: "جهّز خطة طوارئ للمركز", body: "(الجسم: الإنعاش القلبي وجهاز الصدمات يرجّعون القلب يشتغل. ما فيه قلب ثاني، فهذي الخطة الاحتياطية الوحيدة)", result: "المركز رجع يشتغل والشبكة رجعت. خطة الطوارئ أنقذت السلسلة." }
         },
-        case: { company: "تويوتا، 2022", text: "هجوم إلكتروني ضرب مورّد قطع رئيسي واحد، فاضطرت تويوتا توقّف مصانعها الـ14 كلها في اليابان يوم كامل.", url: "https://www.theregister.com/2022/03/01/toyota_shuts_plants/" }
+        case: { company: "أوكادو، 2019", text: "حريق دمّر مستودع الروبوتات حق أوكادو في أندوفر، مركز واحد كان يخدم حوالي 10% من طلباتها في بريطانيا. وإعادة بناءه أخذت أكثر من سنتين.", url: "https://www.insurancejournal.com/news/international/2019/02/06/516923.htm" }
       },
       fever: {
         lesson: "الخطة الغلط تخلّي حتى التنفيذ الممتاز يضر. راجع التوقعات وصحّحها، لا تضغط على الفريق وبس.",
@@ -631,7 +633,7 @@ const ALERTS = {
     bullwhip: { amplify: "Orders amplified ×{n}", done: "Overproduction: {n} extra units", fixed: "No bullwhip: exactly what was needed" },
     stockout: { short: "OUT OF STOCK: only {n} of 8 delivered", fixed: "Order filled: 8 of 8" },
     clot:     { block: "ROUTE BLOCKED", fixed: "Delivered despite the blockage" },
-    hubfail:  { fail: "HUB DOWN: the whole network stopped", restart: "Emergency plan: hub back online" },
+    hubfail:  { fail: "HUB DOWN: the whole network stopped", restart: "Emergency plan: hub back online", backup: "Backup hub running: slower, but stores supplied" },
     fever:    { error: "WRONG PLAN: target set to 41°C", fixed: "Plan corrected: target back near 37°C" },
     safety:   { release: "Safety stock released: brain still supplied", empty: "No safety stock: brain running short" },
     excess:   { full: "WAREHOUSE FULL: overflow goes to fat", fixed: "No overflow: ordered only what was needed" }
@@ -641,7 +643,7 @@ const ALERTS = {
     bullwhip: { amplify: "الطلب تضخّم ×{n}", done: "إنتاج زايد: {n} وحدة زيادة", fixed: "ما فيه تأثير سوط: الكمية المطلوبة بالضبط" },
     stockout: { short: "خلص المخزون: وصل {n} بس من 8", fixed: "الطلب اكتمل: 8 من 8" },
     clot:     { block: "الطريق مسدود", fixed: "وصل الإمداد رغم الانسداد" },
-    hubfail:  { fail: "المركز واقف: الشبكة كلها وقفت", restart: "خطة الطوارئ: المركز رجع يشتغل" },
+    hubfail:  { fail: "المركز واقف: الشبكة كلها وقفت", restart: "خطة الطوارئ: المركز رجع يشتغل", backup: "المركز الاحتياطي شغّال: أبطأ، بس المحلات توصلها البضاعة" },
     fever:    { error: "خطة غلط: الهدف 41°م", fixed: "الخطة تصحّحت: الهدف قريب من 37°م" },
     safety:   { release: "انصرف مخزون الأمان: الدماغ لسا ياخذ سكر", empty: "ما فيه مخزون أمان: السكر يقصر على الدماغ" },
     excess:   { full: "المستودع مليان: الزيادة تروح للدهون", fixed: "ما فيه فيضان: طلبنا اللي نحتاجه بس" }

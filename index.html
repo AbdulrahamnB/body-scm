@@ -316,7 +316,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TEXT } from "./content.js?v=2";      // ?v=2 makes browsers fetch the new file, not an old saved copy. All the words (English + Arabic) come from content.js
+import { TEXT } from "./content.js?v=3";      // bump ?v= when content.js changes, so browsers fetch the new file, not an old saved copy. All the words (English + Arabic) come from content.js
 
 // =====================================================================
 // 0) LANGUAGE: T() = the words in the current language
@@ -921,8 +921,10 @@ function resetSpots() {
 // =====================================================================
 // 5) RIGHT BOX: body on top, black line, supply chain + problem below
 // =====================================================================
+let shownKey;                           // which part the right box shows now
 function showInfo(key) {
   const ui = T().ui;
+  shownKey = key;
   if (!key) {
     $("card").innerHTML = `<h1>${ui.homeLabel}</h1><p>${ui.homeText}</p>` +
       `<hr><h3>${ui.keyTitle}</h3><ul class="key">` +   // the map key: every part and its SCM job
@@ -956,7 +958,7 @@ const SCENARIO_KPIS = {
   clot:     { needed: 8, shipped: 0, transit: 0, fill: 0, lead: null },
   safety:   { stock: 30, brainFill: 100, hours: 0 },
   excess:   { capacity: 40, overflow: 0, holding: 0 },
-  hubfail:  { flow: 0, served: 0, network: true },
+  hubfail:  { flow: null, served: 5, network: true },   // before blood flows: no number yet, all 5 stores still fine
   fever:    { target: 37, actual: 37, planErr: 0, energy: 100 }
 };
 // How each number is written
@@ -967,7 +969,7 @@ const KPI_FORMAT = {
   capacity: v => `${Math.round(v)}%`, energy: v => `${Math.round(v)}%`,
   lead: v => v == null ? "–" : `${v.toFixed(1)} ${U().s}`,
   hours: v => `${v} ${U().h}`, holding: v => `${v} ${U().pts}`,
-  flow: v => v, served: v => `${v}/5`, network: v => v ? U().online : U().down,
+  flow: v => v ?? "–", served: v => `${v}/5`, network: v => v ? U().online : U().down,
   target: v => `${v.toFixed(1)}°C`, actual: v => `${v.toFixed(1)}°C`,
   planErr: v => `${v > 0 ? "+" : ""}${v.toFixed(1)}°C`
 };
@@ -982,7 +984,7 @@ const KPI_STATUS = {
   capacity: v => v >= 95 ? "bad" : v >= 75 ? "warn" : "good",
   overflow: v => v > 0 ? "bad" : "good",
   holding: v => v > 0 ? "bad" : "good",
-  flow: v => v > 0 ? "good" : "bad",
+  flow: v => v == null ? "" : v > 0 ? "good" : "bad",
   served: v => v === 5 ? "good" : "bad",
   network: v => v ? "good" : "bad",
   actual: v => v > 38.5 ? "bad" : v > 37.5 ? "warn" : "good",
@@ -1075,9 +1077,9 @@ renderer.domElement.addEventListener("pointermove", e => {
   if (e.pointerType === "mouse") torchOn = true;  // no flashlight on touch screens
   const key = spotUnderMouse(e);
   renderer.domElement.style.cursor = key ? "pointer" : "default";
-  if (key !== hovered) { hovered = key; showInfo(key || selected); }   // the part's name label is drawn in the frame loop
+  if (key !== hovered) { hovered = key; if ((key || selected) !== shownKey) showInfo(key || selected); }   // redraw only if the box would change (redrawing closed the "real company" link)   // the part's name label is drawn in the frame loop
 });
-renderer.domElement.addEventListener("pointerleave", () => { torchOn = false; if (hovered) { hovered = null; showInfo(selected); } });
+renderer.domElement.addEventListener("pointerleave", () => { torchOn = false; if (hovered) { hovered = null; if (selected !== shownKey) showInfo(selected); } });
 renderer.domElement.addEventListener("click", e => { const key = spotUnderMouse(e); if (key) zoomToPart(key); });
 $("back").addEventListener("click", goHome);
 
@@ -1246,7 +1248,7 @@ const BASELINE = {
   bullwhip: { orders: 1, shipped: 8, fill: 100, excess: 0 },
   stockout: { orders: 1, shipped: 8, fill: 100, excess: 0 },
   clot:     { shipped: 8, transit: 0, fill: 100 },
-  hubfail:  { served: 5, network: true },
+  hubfail:  { flow: 16, served: 5, network: true },   // 16 = one delivery every 60 ms, as in the scenario
   fever:    { target: 37, actual: 37, planErr: 0, energy: 100 },
   excess:   { capacity: 70, overflow: 0, holding: 0 }
 };
@@ -1660,16 +1662,25 @@ async function playHubFail(id, key, fix) {
   spots.heart.userData.ring.visible = false;
   heartStopped = true;                           // the real heart stops beating...
   heartColor(0x64748b);                          // ...and goes grey
-  kpiSet("flow", 0);
+  kpiSet("flow", 0); kpiSet("network", false);   // hub down = network down right away (stores then go dark one by one)
   alertAt("fail", heart, "bad");
   for (let i = 0; i < stores.length; i++) {      // domino: every store goes dark, one after another
     await sleep(350); if (id !== runId) return;
     stores[i].material.color.set(0x334155);
     kpiSet("served", stores.length - 1 - i);
   }
-  kpiSet("network", false);
   await sleep(2000); if (id !== runId) return;
 
+  if (fix === "backup") {                        // second hub: stores served again, but slower (the heart itself stays down)
+    stores.forEach(s => s.material.color.set(0x16a34a));
+    alertAt("backup", heart, "warn");
+    tubes.forEach(t => t.material.opacity = 0.3);
+    kpiSet("served", 5); kpiSet("network", true);
+    pumping = true; sent = 0;
+    const slow = async () => { for (let i = 0; pumping && id === runId; i++) { const b = ball(0.009, COLORS.blood); fx.add(b); travel(b, roads[i % roads.length], 0, 1, 2600).then(() => fx.remove(b)); sent++; await sleep(140); } };
+    slow(); meter();
+    await sleep(3000); if (id !== runId) return;
+  }
   if (fix === "restart") {                       // emergency plan: CPR + defibrillator restart the hub
     heartStopped = false;
     heartColor(ORGAN_LOOK.heart.color);
@@ -1828,6 +1839,7 @@ renderer.setAnimationLoop(() => {
 
   // "Going inside": the see-through bubble grows while zoomed in / in a scenario, shrinks at home
   const open = xrayManual || mode !== "home";
+  if ($("xray").hidden !== (mode !== "home")) $("xray").hidden = mode !== "home";   // zoomed in / in a scenario the skeleton always shows, so the toggle would do nothing
   const r = reveal.radius.value;
   reveal.radius.value = open ? Math.min(r + dt * 1.1, 2.6) : Math.max(r - dt * 2.5, 0);
   skin.depthWrite = reveal.radius.value < 0.01;
