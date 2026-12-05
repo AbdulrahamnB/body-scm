@@ -80,7 +80,7 @@
              font-size: 19px; font-weight: 800; font-stretch: 78%; cursor: pointer; }
   #scenarios > .label { margin: 14px 10px 4px; color: var(--mist); }
   /* One scenario chosen: the others step away and the chosen box is "picked up" out of the list, bigger, so it's easy to follow */
-  #scenarios:has(.scenario.open) { width: 280px; padding: 0 22px 30px 0; }
+  #scenarios:has(.scenario.open) { width: 330px; padding: 0 22px 30px 0; }
   #scenarios:has(.scenario.open) > .label, #scenarios:has(.scenario.open) .scenario:not(.open) { display: none; }
   .scenario.open { margin-top: 10px; border-radius: 12px; background: var(--panel); border-color: var(--line); box-shadow: 0 18px 40px #000b; animation: grab .55s var(--ease); cursor: default; }
   .scenario.open:hover { background: var(--panel); }
@@ -128,15 +128,22 @@
   .receipt { position: relative; margin: 12px 0 10px; padding: 9px 12px 12px; background: var(--paper); color: #0B0A09; border-radius: 4px 4px 0 0; }
   .receipt::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 7px;     /* torn paper edge */
                     background: radial-gradient(circle at 5px 7px, transparent 4px, var(--paper) 4.5px) 0 0 / 10px 7px repeat-x; }
-  .receipt h4 { margin: 0 0 6px; font: italic 400 13px var(--serif); color: #6E6658; }
-  .receipt ol { list-style: none; margin: 0; padding: 0; }
-  .receipt li { display: grid; grid-template-columns: 3.2em 1fr; gap: 6px; padding: 3px 0; font-size: 13px; line-height: 1.4; border-top: 1px dotted #0B0A0926; animation: inkIn .4s var(--ease); }
-  .receipt li:first-child { border-top: none; }
-  .receipt time { color: #6E6658; font-variant-numeric: tabular-nums; }
+  .receipt h4 { margin: 0 0 8px; font: italic 400 15px var(--serif); color: #6E6658; }
+  .receipt ol { list-style: none; margin: 0; padding: 0 14px 0 0; }
+  /* Each step is a link in a chain: a line runs under it, U-turns at the right and points down into the next step */
+  .receipt li { position: relative; display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; font-size: 15.5px; line-height: 1.4; animation: inkIn .4s var(--ease); }
+  .receipt li + li { margin-top: 26px; }
+  .receipt li:not(:last-child)::after { content: ""; position: absolute; left: calc(2.6em + 6px); right: -12px; top: calc(100% + 4px); height: 17px; box-sizing: border-box;
+                                        border: 2px solid #6E6658; border-left: none; border-radius: 0 10px 10px 0; }
+  .receipt li + li::before { content: ""; position: absolute; left: calc(2.6em + 1px); top: -7px; border: 6px solid transparent; border-bottom: none; border-top: 7px solid #6E6658; }
+  [dir="rtl"] .receipt ol { padding: 0 0 0 14px; }
+  [dir="rtl"] .receipt li:not(:last-child)::after { left: -12px; right: calc(2.6em + 6px); border-left: 2px solid #6E6658; border-right: none; border-radius: 10px 0 0 10px; }
+  [dir="rtl"] .receipt li + li::before { left: auto; right: calc(2.6em + 1px); }
+  .receipt time { color: #6E6658; font-size: 13px; padding-top: 2px; font-variant-numeric: tabular-nums; }
   .receipt li.alert { color: #A8380F; font-weight: 700; }            /* orange = something needs attention */
   .receipt li.alert.good { color: #1E6B3F; }
   .receipt .tot { margin-top: 8px; padding-top: 6px; border-top: 1.5px dashed #0B0A0966; }
-  .receipt .tot div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 1px 0; }
+  .receipt .tot div { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; padding: 1px 0; }
   .receipt .tot b { font-weight: 800; font-variant-numeric: tabular-nums; }
   .receipt .tot b.bad { color: #A8380F; }
   .receipt .empty { font-size: 13px; color: #6E6658; }
@@ -309,7 +316,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TEXT } from "./content.js";          // all the words (English + Arabic) come from content.js
+import { TEXT } from "./content.js?v=2";      // ?v=2 makes browsers fetch the new file, not an old saved copy. All the words (English + Arabic) come from content.js
 
 // =====================================================================
 // 0) LANGUAGE: T() = the words in the current language
@@ -1734,10 +1741,10 @@ function buildTabs() {
     box.dataset.key = key;
     const testing = playing === key && isTest();   // testing a fix: show what's being tested instead of the steps
     const tested = !testing ? "" : runOpts.fix ? S.fixes[runOpts.fix].label : `${ui.amp} ×${runOpts.amp}`;
-    box.innerHTML = `<h3>${S.title}</h3><div class="more"><p><b>${ui.scm}:</b> ${S.scm}</p><p><b>${ui.body}:</b> ${S.body}</p>` +
-      (testing ? `<p class="testing">${ui.testing} ${tested}</p>` : "") +
-      (playing === key ? `<div class="receipt" aria-live="polite"></div>`             // while it plays: the live receipt instead of the step list
-                       : testing ? "" : `<ul class="steps">${Object.values(S.steps).map(s => `<li>${s}</li>`).join("")}</ul>`) + `</div>`;
+    const about = `<p><b>${ui.scm}:</b> ${S.scm}</p><p><b>${ui.body}:</b> ${S.body}</p>`;
+    box.innerHTML = `<h3>${S.title}</h3><div class="more">` + (testing ? `<p class="testing">${ui.testing} ${tested}</p>` : "") +
+      (playing === key ? `<div class="receipt" aria-live="polite"></div>` + about       // while it plays: the live chain comes first, right under the title
+                       : about + (testing ? "" : `<ul class="steps">${Object.values(S.steps).map(s => `<li>${s}</li>`).join("")}</ul>`)) + `</div>`;
     box.tabIndex = 0;
     box.setAttribute("role", "button");
     if (!box.classList.contains("open")) box.setAttribute("aria-label", S.title);   // closed rows read as just their name
@@ -1784,7 +1791,7 @@ function layout() {
   const bar = $("kpis").style.display === "block" ? (W <= 760 ? 85 : 100) : 0;   // the numbers bar sits at the bottom while a scenario runs
   PANEL = W <= 760 ? { left: 0, right: 0, top: H * 0.26 + 10, bottom: H * 0.3 + 30 + bar }  // same sizes as the CSS @media
         : W <= 1100 ? { left: 220, right: 300, top: 80, bottom: 70 + bar }
-        : { left: 270, right: 350, top: 80, bottom: 70 + bar };   // top = room for the floating labels
+        : { left: playing ? 340 : 270, right: 350, top: 80, bottom: 70 + bar };   // the open scenario box is wider   // top = room for the floating labels
   FREE = { w: Math.max((W - PANEL.left - PANEL.right) / W, 0.35), h: Math.max((H - PANEL.top - PANEL.bottom) / H, 0.3) };
   camera.aspect = W / H;
   camera.setViewOffset(W, H, (PANEL.right - PANEL.left) / 2, (PANEL.bottom - PANEL.top) / 2, W, H);
