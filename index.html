@@ -8,18 +8,18 @@
 <meta property="og:title" content="The Body as a Supply Chain">
 <meta property="og:description" content="Learn supply chain management through the human body. Interactive 3D, 8 scenarios, quizzes, English and Arabic.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23262B29'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23C9471A'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232B2A28'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23C9471A'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400..500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* =====================================================================
      LOOK: dark night scene with fog + "anatomy atlas" labels (italic serif with pointer lines)
-           + dark grey rounded panels, light grey rounded buttons, condensed numbers, burnt-orange accent
+           + warm grey rounded panels, cream text and buttons, condensed numbers, orange ONLY for things that need attention
      ===================================================================== */
   :root {
-    --paper: #E6EEEA;  --night: #0C1512;  --mist: #9FB3AB;  --ease: cubic-bezier(.2,.8,.2,1);  --ink: #14181C;  --vis: #C9471A;  --vis-soft: #FFE7DC;  --blood: #B3261E;
-    --text: #2B3833;   --muted: #66756F; --good: #D6EBDD; --warn: #FFE0B5;
-    --panel: #262B29; --line: #3A413E;   /* dark grey text boxes and their borders */
+    --paper: #F2E8D5;  --night: #1A1918;  --mist: #A89F8E;  --ease: cubic-bezier(.2,.8,.2,1);  --ink: #0B0A09;  --vis: #C9471A;  --vis-deep: #A23A14;  --vis-soft: #FFE7DC;  --blood: #B3261E;
+    --text: #2E2A24;   --muted: #6E6658; --good: #D6EBDD; --warn: #FFE0B5;
+    --panel: #2B2A28; --line: #423F3A;   /* dark grey text boxes and their warm borders */
     --sans: Archivo, "IBM Plex Sans Arabic", system-ui, sans-serif;     /* Arabic letters fall back to the Arabic font */
     --serif: Fraunces, "Noto Naskh Arabic", Georgia, serif;
   }
@@ -27,24 +27,23 @@
   canvas { display: block; }
   button { font-family: inherit; color: var(--ink); }
   :focus-visible { outline: 3px solid var(--vis); outline-offset: 2px; }
+  ::selection { background: var(--vis); color: #FBF6EC; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font: italic 18px var(--serif); color: var(--mist); pointer-events: none; }
-  .label { font: italic 400 13px/1.3 var(--serif); color: var(--muted); }
+  .label { font: 500 12.5px/1.3 var(--sans); color: var(--muted); }
   .big { font-weight: 800; font-stretch: 78%; line-height: 1.02; letter-spacing: -.01em; }
 
   /* Buttons: hover = lighter and lifts, press = goes back down */
   .tourbtn, .fix, .btn, #start button { transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .2s var(--ease); }
-  /* All buttons: light grey, rounded; hover = lighter + lifts with a soft shadow */
-  .tourbtn, .fix, .btn, #start button, #player { background: #D3DAD7; color: var(--ink); border: 1px solid #14181C33; border-radius: 10px; }
-  .tourbtn:hover, .fix:hover, .btn:hover, #start button:hover { background: #EDF1EF; }
+  /* All buttons: cream, rounded; hover = lighter + lifts with a soft shadow */
+  .tourbtn, .fix, .btn, #start button, #player { background: #EFE5D2; color: var(--ink); border: 1px solid #0B0A0933; border-radius: 10px; }
+  .tourbtn:hover, .fix:hover, .btn:hover, #start button:hover { background: #FBF6EC; }
   .fix:hover, .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #0007; }
-  /* Magnetic main buttons: they lean toward the cursor (--mx/--my set by JS) and lift */
-  .tourbtn, #start button { transform: translate(var(--mx, 0px), var(--my, 0px)); }
-  .tourbtn:hover, #start button:hover { transform: translate(calc(var(--mx, 0px) - 2px), calc(var(--my, 0px) - 2px)); box-shadow: 0 6px 16px #0007; }
+  .tourbtn:hover, #start button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #0007; }
   .tourbtn:active, .fix:active, .btn:active, #start button:active { transform: none; box-shadow: none; }
 
   #card, #scenarios, #kpis, #start, #alert, #quiz {
-    --ink: #EEF2F0; --text: #C9D1CE; --muted: #8F9B96; --blood: #E8765C; --vis-soft: #3D261D; --good: #1E3D2C; --warn: #4A3B1D; color: var(--ink); }
-  .tourbtn, .fix, #start button { color: #14181C; }           /* grey buttons keep dark text */
+    --ink: #F2E8D5; --text: #D2C7B2; --muted: #978D7C; --blood: #E8765C; --vis-soft: #3D261D; --good: #1E3D2C; --warn: #4A3B1D; color: var(--ink); }
+  .tourbtn, .fix, #start button { color: #0B0A09; }           /* cream buttons keep black text */
 
   /* ===== RIGHT: the waybill card (body part on top | thick line | supply chain below) ===== */
   #card { position: fixed; top: 64px; right: 20px; width: 320px; box-sizing: border-box; background: var(--panel); border: 2px solid var(--line);
@@ -52,17 +51,22 @@
   #card h2 { margin: 2px 0 6px; font-size: 25px; font-weight: 800; font-stretch: 78%; line-height: 1.02; }
   #card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
   #card hr { border: none; border-top: 2px solid var(--line); margin: 14px -18px; }
-  #card .problem { margin-top: 10px; padding: 8px 10px; background: var(--vis-soft); box-shadow: inset 5px 0 0 var(--vis); padding-inline-start: 14px; font-size: 14px; line-height: 1.45; }
+  #card .problem { margin-top: 12px; padding: 9px 12px; background: var(--vis-soft); border: 1px solid #C9471A80; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+  #card .problem b { color: #F08A62; }
+  #card h1 { margin: 0 0 8px; font-size: 34px; font-weight: 800; font-stretch: 78%; line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
+  #card h2 .role { font-weight: 500; color: var(--muted); font-size: 15px; font-stretch: 100%; }
+  #card h3 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
 
   /* ===== LEFT: scenario list = rows of one waybill ===== */
-  #scenarios { position: fixed; left: 20px; top: 16px; width: 240px; max-height: calc(100vh - 86px); overflow-y: auto;
+  #scenarios { position: fixed; left: 20px; top: 16px; width: 240px; max-height: calc(100vh - 86px); overflow-y: auto; box-sizing: border-box;   /* padding counts, so it never reaches the skeleton button */
                display: flex; flex-direction: column; padding: 0 6px 6px 0;
                scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   #card { scrollbar-width: thin; scrollbar-color: var(--line) transparent; border-radius: 14px; }
-  .scenario { background: var(--panel); border: 2px solid var(--line); margin-top: 6px; border-radius: 10px; padding: 8px 12px; cursor: pointer;
-              transition: box-shadow .25s var(--ease), background .25s var(--ease); }
-  .scenario h3 { margin: 0; font-size: 14px; font-weight: 500; transition: transform .25s var(--ease); }
-  .scenario:hover { background: var(--vis-soft); box-shadow: inset 6px 0 0 var(--vis); }
+  .scenario { margin-top: 2px; border-radius: 8px; padding: 8px 10px; cursor: pointer; border: 1px solid transparent;
+              transition: background .2s var(--ease), border-color .2s var(--ease); }
+  .scenario h3 { margin: 0; font-size: 15px; font-weight: 500; transition: transform .25s var(--ease); }
+  .scenario:hover { background: #F2E8D512; }
+  .scenario:focus-visible { outline: 3px solid var(--vis); outline-offset: 1px; }
   .scenario:hover h3 { transform: translateX(4px); }
   [dir="rtl"] .scenario:hover h3 { transform: translateX(-4px); }
   .scenario .more { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .35s, opacity .35s; }
@@ -72,22 +76,14 @@
   .scenario.open .more { max-height: 700px; opacity: 1; }
   /* Click = an orange ripple spreads from where you clicked, inside the row */
   .scenario { position: relative; overflow: hidden; flex-shrink: 0; }   /* never squash rows when the list is short: it scrolls instead */
-  /* Tilt card: the right info card leans a few degrees toward the cursor (--rx/--ry set by JS) */
-  #card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .4s var(--ease); }
-  /* Small light ON TOP of the card under the cursor: it brightens the words it passes over */
-  #cardLight { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; z-index: 4;
-               background: radial-gradient(circle, #ffffff40, #ffffff14 45%, transparent 70%); opacity: 0; transition: opacity .3s; }
-  #cardLight.on { opacity: 1; }
-  .rip { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--vis);
-         pointer-events: none; animation: rip .6s var(--ease) forwards; }
-  @keyframes rip { from { transform: scale(0); opacity: .45; } to { transform: scale(30); opacity: 0; } }
-  .tourbtn { width: 100%; text-align: start; padding: 10px 12px; margin-bottom: 4px;
-             font-size: 17px; font-weight: 800; font-stretch: 78%; cursor: pointer; }
-  #scenarios > .label { margin: 12px 0 6px; color: var(--mist); }
+  .tourbtn { width: 100%; text-align: start; padding: 12px 14px; margin-bottom: 6px;
+             font-size: 19px; font-weight: 800; font-stretch: 78%; cursor: pointer; }
+  #scenarios > .label { margin: 14px 10px 4px; color: var(--mist); }
   /* One scenario chosen: the others step away and the chosen box is "picked up" out of the list, bigger, so it's easy to follow */
   #scenarios:has(.scenario.open) { width: 280px; padding: 0 22px 30px 0; }
   #scenarios:has(.scenario.open) > .label, #scenarios:has(.scenario.open) .scenario:not(.open) { display: none; }
-  .scenario.open { margin-top: 10px; border-radius: 12px; box-shadow: inset 6px 0 0 var(--vis), 0 18px 40px #000b; animation: grab .55s var(--ease); }
+  .scenario.open { margin-top: 10px; border-radius: 12px; background: var(--panel); border-color: var(--line); box-shadow: 0 18px 40px #000b; animation: grab .55s var(--ease); cursor: default; }
+  .scenario.open:hover { background: var(--panel); }
   .scenario.open p, .scenario.open .steps li { font-size: 14.5px; }
   @keyframes grab { 0% { transform: translate(-6px, 14px) scale(.94); opacity: .4; } 60% { transform: translate(4px, -3px) scale(1.02); opacity: 1; } 100% { transform: none; } }
 
@@ -98,8 +94,8 @@
   #kpiTiles { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(84px, auto)); gap: 2px; background: var(--line); }
   .kpi { background: var(--panel); padding: 7px 10px 8px; transition: background .3s; }
   .kpi .v { font-size: 28px; font-weight: 800; font-stretch: 75%; line-height: 1; font-variant-numeric: tabular-nums; }
-  .kpi .n { font-size: 11px; color: var(--text); margin-top: 3px; }
-  .kpi.good { background: var(--good); } .kpi.warn { background: var(--warn); } .kpi.bad { background: var(--vis); }
+  .kpi .n { font-size: 12px; color: var(--text); margin-top: 3px; }
+  .kpi.good { background: var(--good); } .kpi.warn { background: var(--warn); } .kpi.bad { background: var(--vis-deep); }
   .kpi.bump .v { animation: bump .25s; }
   @keyframes bump { 50% { transform: scale(1.12); } }
 
@@ -110,34 +106,52 @@
   #start button { padding: 9px 20px; font-size: 16px; font-weight: 800; cursor: pointer; }
 
   /* ===== QUIZ pop-up at the end of a run: "what would you do?" + fixes, then the lesson ===== */
-  #quiz { position: fixed; left: calc(50% - 250px); bottom: 76px; width: 420px; box-sizing: border-box; max-height: calc(100vh - 250px); overflow-y: auto;
+  #quiz { position: fixed; left: calc(50% - 250px); bottom: 168px; width: 420px; box-sizing: border-box; max-height: calc(100vh - 236px); overflow-y: auto;   /* bottom edge sits above the live numbers bar */
           background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 16px; box-shadow: 0 24px 60px #000c;
           animation: grab .55s var(--ease); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   #quiz { z-index: 5; }  #quiz[hidden] { display: none; }   /* above the floating 3D labels */
-  #quiz h3 { margin: 0 28px 4px 0; font-size: 22px; font-weight: 800; font-stretch: 78%; line-height: 1.1; }
+  #quiz h3 { margin: 0 0 4px; margin-inline-end: 34px; font-size: 22px; font-weight: 800; font-stretch: 78%; line-height: 1.1; }
   #quiz p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
   #quiz hr { border: none; border-top: 1px solid var(--line); margin: 14px -18px; }
   #quizClose { position: absolute; top: 10px; inset-inline-end: 10px; width: 30px; height: 30px; border-radius: 50%; border: none;
-               background: #3A413E; color: var(--ink); font-size: 18px; cursor: pointer; }
-  #quizClose:hover { background: #4C5551; }
+               background: #423F3A; color: var(--ink); font-size: 18px; cursor: pointer; }
+  #quizClose:hover { background: #55514B; }
 
   /* ===== Steps checklist inside the open scenario ===== */
   .steps { list-style: none; padding: 0; margin: 10px 0 0; }
   .steps li { font-size: 13px; line-height: 1.4; color: var(--muted); padding: 5px 8px; margin-top: 2px; }
-  .steps li.now { color: var(--ink); background: var(--vis-soft); box-shadow: inset 4px 0 0 var(--vis); font-weight: 500; }
+  .steps li.now { color: var(--ink); background: var(--vis-soft); border-radius: 6px; font-weight: 500; }
   .steps li.past { color: var(--ink); }
   .testing { font-weight: 500; color: var(--blood); }
+
+  /* ===== RECEIPT: a cream paper slip inside the open scenario that logs what happens, with times, then the final numbers ===== */
+  .receipt { position: relative; margin: 12px 0 10px; padding: 9px 12px 12px; background: var(--paper); color: #0B0A09; border-radius: 4px 4px 0 0; }
+  .receipt::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 7px;     /* torn paper edge */
+                    background: radial-gradient(circle at 5px 7px, transparent 4px, var(--paper) 4.5px) 0 0 / 10px 7px repeat-x; }
+  .receipt h4 { margin: 0 0 6px; font: italic 400 13px var(--serif); color: #6E6658; }
+  .receipt ol { list-style: none; margin: 0; padding: 0; }
+  .receipt li { display: grid; grid-template-columns: 3.2em 1fr; gap: 6px; padding: 3px 0; font-size: 13px; line-height: 1.4; border-top: 1px dotted #0B0A0926; animation: inkIn .4s var(--ease); }
+  .receipt li:first-child { border-top: none; }
+  .receipt time { color: #6E6658; font-variant-numeric: tabular-nums; }
+  .receipt li.alert { color: #A8380F; font-weight: 700; }            /* orange = something needs attention */
+  .receipt li.alert.good { color: #1E6B3F; }
+  .receipt .tot { margin-top: 8px; padding-top: 6px; border-top: 1.5px dashed #0B0A0966; }
+  .receipt .tot div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 1px 0; }
+  .receipt .tot b { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .receipt .tot b.bad { color: #A8380F; }
+  .receipt .empty { font-size: 13px; color: #6E6658; }
+  @keyframes inkIn { from { opacity: 0; transform: translateY(4px); } }
 
   /* ===== RIGHT CARD extras: real case, lesson, before/after, fixes, what-if ===== */
   /* Map key on the home card: hover a row = its spot lights up on the body */
   .key { list-style: none; margin: 4px 0 0; padding: 0; }
-  .key li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 7px 6px; border-top: 1px solid #14181C26; cursor: pointer; transition: background .12s, box-shadow .12s; }
+  .key li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 7px 6px; border-top: 1px solid var(--line); cursor: pointer; transition: background .12s; }
   .key li:first-child { border-top: none; }
   .key b { font-size: 14px; font-weight: 500; }
   .key i { font: italic 14px var(--serif); color: var(--blood); text-align: end; }
   .key span { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
-  .key li:hover, .key li:focus-visible { background: var(--vis-soft); box-shadow: inset 4px 0 0 var(--vis); outline: none; }
-  [dir="rtl"] .key li:hover, [dir="rtl"] .key li:focus-visible { box-shadow: inset -4px 0 0 var(--vis); }
+  .key li:hover, .key li:focus-visible { background: var(--vis-soft); border-radius: 6px; outline: none; }
+  .key li:focus-visible { box-shadow: 0 0 0 2px var(--vis); }
   .case { margin-top: 12px; }
   .case summary { cursor: pointer; font: italic 15px var(--serif); text-decoration: underline 1px var(--vis); text-underline-offset: 4px; }
   .case summary:hover { text-decoration-thickness: 3px; }
@@ -145,17 +159,20 @@
   .case a { display: inline-block; margin-top: 6px; color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: underline 2px var(--vis); text-underline-offset: 3px; }
   .case a:hover { background: var(--vis-soft); }
   .cmp { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; border: 2px solid var(--line); }
-  .cmp th { font-size: 11px; font-weight: 500; padding: 5px 4px; border: 1px solid var(--line); background: var(--panel); }
+  .cmp th { font-size: 12px; font-weight: 500; padding: 5px 4px; border: 1px solid var(--line); background: var(--panel); }
   .cmp td { padding: 5px 4px; text-align: center; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .cmp td:first-child { text-align: start; color: var(--text); }
-  .cmp td.good { background: var(--good); } .cmp td.warn { background: var(--warn); } .cmp td.bad { background: var(--vis); }
+  .cmp td.good { background: var(--good); } .cmp td.warn { background: var(--warn); } .cmp td.bad { background: var(--vis-deep); }
   .verdict { margin: 10px 0; padding: 8px 10px; border: 2px solid var(--line); font-size: 13.5px; line-height: 1.45; }
   /* Quiz grades: great = green, good = orange, bad = dark red (verdict box + the answer you picked) */
-  .verdict.great { background: #1E4A30; border-color: #3FA36B; } .verdict.good { background: #55300F; border-color: var(--vis); } .verdict.bad { background: #4A1515; border-color: #B3261E; }
+  .verdict.great { background: #1E4A30; border-color: #2F8F5B; } .verdict.good { background: #55300F; border-color: var(--vis); } .verdict.bad { background: #4A1515; border-color: #B3261E; }
   .fix { display: block; width: 100%; text-align: start; margin-top: 8px;
          padding: 8px 10px; font-weight: 500; font-size: 13.5px; cursor: pointer; }
-  .fix small { display: block; font-weight: 400; color: #55615C; margin-top: 2px; font-size: 12.5px; }
-  .fix.on.great { background: #9ED9B3; } .fix.on.good { background: #F2B48E; } .fix.on.bad { background: #E8A0A0; }
+  .fix small { display: block; font-weight: 400; color: #6E6658; margin-top: 2px; font-size: 12.5px; }
+  /* After you pick: your answer fills with its grade color, the others show theirs as a side bar (green = great, orange = medium, red = bad) */
+  .fix.great { border: 2px solid #2F8F5B; } .fix.good { border: 2px solid var(--vis); } .fix.bad { border: 2px solid #B3261E; }
+  .fix.on.great, .fix.on.great:hover { background: #2A7F51; } .fix.on.good, .fix.on.good:hover { background: var(--vis-deep); } .fix.on.bad, .fix.on.bad:hover { background: #A3221B; }
+  .fix.on, .fix.on small { color: #FBF6EC; }
   .whatif { display: block; font-size: 13px; margin-top: 6px; } .whatif input { width: 100%; accent-color: var(--vis); }
 
   /* ===== 3D labels = atlas figure labels: italic name + a thin pointer line down to the part ===== */
@@ -172,7 +189,8 @@
   #alert { position: fixed; top: 140px; left: calc(50% - 40px); display: none; transform: translateX(-50%) rotate(-3deg);
            background: var(--panel); border: 3px solid currentColor; outline: 1px solid currentColor; outline-offset: 3px;
            font-size: 26px; font-weight: 800; font-stretch: 78%; padding: 8px 20px; white-space: nowrap; pointer-events: none; }
-  #alert.bad { color: var(--blood); } #alert.warn { color: #F5B04A; } #alert.good { color: #5CC48C; }
+  #alert.bad { color: #E0602A; } #alert.warn { color: var(--paper); } #alert.good { color: #5CC48C; }
+  #alert { z-index: 3; }                                     /* the stamp sits above the floating 3D labels */
   #alert.show { display: block; animation: stamp 3.2s forwards; }
   @keyframes stamp { 0% { opacity: 0; transform: translateX(-50%) rotate(-3deg) scale(1.7); }
                      6% { opacity: 1; transform: translateX(-50%) rotate(-3deg) scale(.96); }
@@ -181,35 +199,36 @@
   /* ===== BOTTOM: player controls ===== */
   #player { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: none; align-items: stretch;
             font-size: 13px; }
-  #player button { background: none; border: none; border-inline-start: 1px solid #14181C33; padding: 8px 12px; font-size: 14px;
+  #player button { background: none; border: none; border-inline-start: 1px solid #0B0A0933; padding: 8px 12px; font-size: 14px;
                    font-weight: 500; cursor: pointer; transition: background .12s; }
   #player button:first-child { border-inline-start: none; }
-  #player button:hover { background: #EDF1EF; }
-  #player .spd.on { background: var(--ink); color: #fff; }
-  #speedLbl { font: italic 13px var(--serif); color: var(--muted); padding: 0 10px; align-self: center; border-inline-start: 1px solid #14181C33; align-self: stretch; display: flex; align-items: center; }
+  #player button:hover { background: #FBF6EC; }
+  #player .spd.on { background: var(--ink); color: var(--paper); }
+  #speedLbl { font: italic 13px var(--serif); color: var(--muted); padding: 0 10px; align-self: center; border-inline-start: 1px solid #0B0A0933; align-self: stretch; display: flex; align-items: center; }
   .btn { position: fixed; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
   #back { bottom: 24px; right: 24px; display: none; }
   #xray { bottom: 24px; left: 24px; }
-  #xray.on, #xray.on:hover { background: var(--ink); color: #fff; }
+  #xray.on, #xray.on:hover { background: var(--ink); color: var(--paper); border-color: var(--paper); }
   #lang { top: 16px; right: 20px; }
 
   /* Footer: who made it, credits, and a one-line health disclaimer */
   #foot { position: fixed; bottom: 3px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; white-space: nowrap;
-          font-size: 11px; color: var(--mist); opacity: .7; }
+          font-size: 11.5px; color: var(--mist); }
   #foot button { background: none; border: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
-  #foot:hover { opacity: 1; }
-  #creditsBox { max-width: 440px; background: var(--panel); color: #EEF2F0; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+  /* Shown only when the browser draws 3D without the graphics card (very slow) */
+  #slowNote { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 6; max-width: min(460px, 90vw); box-sizing: border-box;
+              background: var(--panel); color: #F2E8D5; border: 1px solid var(--vis); border-radius: 10px; padding: 8px 36px 8px 12px; font-size: 13px; line-height: 1.45; }
+  #slowNote[hidden] { display: none; }
+  #slowNote button { position: absolute; top: 4px; inset-inline-end: 6px; background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; }
+  [dir="rtl"] #slowNote { padding: 8px 12px 8px 36px; }
+  #creditsBox { max-width: 440px; background: var(--panel); color: #F2E8D5; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
   #creditsBox::backdrop { background: #0009; }
   #creditsBox h3 { margin: 0 0 8px; font-size: 22px; font-weight: 800; font-stretch: 78%; }
-  #creditsBox p { font-size: 13.5px; line-height: 1.5; color: #C9D1CE; margin: 8px 0 0; }
+  #creditsBox p { font-size: 13.5px; line-height: 1.5; color: #D2C7B2; margin: 8px 0 0; }
   #creditsBox a { color: inherit; text-decoration: underline 1px var(--vis); }
-  #creditsClose { float: right; width: 30px; height: 30px; border-radius: 50%; border: none; background: #3A413E; color: #EEF2F0; font-size: 18px; cursor: pointer; }
+  #creditsClose { float: right; width: 30px; height: 30px; border-radius: 50%; border: none; background: #423F3A; color: #F2E8D5; font-size: 18px; cursor: pointer; }
 
   /* Arabic reads right to left, so the orange marker bars move to the right edge */
-  [dir="rtl"] .scenario:hover { box-shadow: inset -6px 0 0 var(--vis); }
-  [dir="rtl"] .scenario.open { box-shadow: inset -6px 0 0 var(--vis), 0 18px 40px #000b; }
-  [dir="rtl"] .steps li.now { box-shadow: inset -4px 0 0 var(--vis); }
-  [dir="rtl"] #card .problem { box-shadow: inset -5px 0 0 var(--vis); }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
@@ -223,6 +242,7 @@
     #scenarios { width: 200px; }
     #scenarios:has(.scenario.open) { width: 236px; }
     #kpis { max-width: calc(100vw - 540px); }
+    #quiz { left: 266px; right: 300px; width: auto; bottom: 162px; max-height: calc(100vh - 230px); }
     #kpiTiles { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
     .kpi { padding: 6px 7px; } .kpi .v { font-size: 22px; }
   }
@@ -231,19 +251,20 @@
     #scenarios, #scenarios:has(.scenario.open) { left: 8px; right: 8px; top: 8px; width: auto; max-height: 26vh; padding: 0 0 12px; }
     #card { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 30vh; padding: 10px 14px; }
     #card p, #card .problem { font-size: 13px; }
-    #kpis { bottom: calc(30vh + 96px); left: 8px; right: 8px; transform: none; max-width: none; }
+    #kpis { bottom: calc(30vh + 104px); left: 8px; right: 8px; transform: none; max-width: none; }
     #kpis .label { display: none; }
     #kpiTiles { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
-    .kpi { padding: 4px 4px 5px; } .kpi .v { font-size: 18px; } .kpi .n { font-size: 9.5px; line-height: 1.15; }
+    .kpi { padding: 4px 5px 5px; } .kpi .v { font-size: 18px; } .kpi .n { font-size: 11px; line-height: 1.15; }
     #alert { top: 42vh; left: 50%; font-size: 18px; white-space: normal; text-align: center; width: max-content; max-width: 80vw; }
-    #player { bottom: calc(30vh + 16px); }
+    #player { bottom: calc(30vh + 30px); }   /* clear of the info card below */
     #card { bottom: 22px; }
-    #foot { gap: 8px; font-size: 9.5px; } #notMedical { display: none; }
-    #player button { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+    #foot { gap: 10px; font-size: 11px; } #notMedical { display: none; }
+    #player button { padding: 8px 10px; font-size: 13px; white-space: nowrap; min-height: 36px; }
     #speedLbl { display: none; }
     #start { top: 58%; }
-    #quiz { left: 8px; right: 8px; width: auto; bottom: calc(30vh + 16px); max-height: 42vh; }
-    #lang, #xray, #back { padding: 5px 9px; font-size: 12px; bottom: calc(30vh + 58px); }
+    #quiz { left: 8px; right: 8px; width: auto; bottom: 22px; max-height: calc(30vh + 4px); }   /* phone: takes the info card's spot, body stays in view */
+    body:has(#quiz:not([hidden])) #card { visibility: hidden; }
+    #lang, #xray, #back { padding: 5px 9px; font-size: 12px; bottom: calc(30vh + 66px); }
     #lang { top: auto; right: auto; left: 50%; transform: translateX(-50%); }
     #xray { left: 8px; }
     #back { right: 8px; }
@@ -255,7 +276,7 @@
 </head>
 <body>
 <div id="loading"></div>
-<div id="cardLight"></div>
+<div id="slowNote" role="status" hidden><span id="slowText"></span><button aria-label="Close" onclick="this.parentElement.hidden = true">×</button></div>
 <footer id="foot"><span id="madeBy"></span><button id="creditsBtn"></button><span id="notMedical"></span></footer>
 <dialog id="creditsBox">
   <button id="creditsClose" aria-label="Close">×</button>
@@ -271,10 +292,10 @@
 <div id="scenarios"></div>
 <div id="kpis"><div class="label" id="kpiTitle"></div><div id="kpiTiles"></div></div>
 <div id="quiz" hidden></div>
-<div id="start"><div class="label" id="startLabel"></div><h3 id="startTitle"></h3><button id="startBtn"></button></div>
+<div id="start"><h3 id="startTitle"></h3><button id="startBtn"></button></div>
 <div id="tags"></div>
 <div id="hoverTag" class="tag" hidden></div>
-<div id="alert"></div>
+<div id="alert" role="status" aria-live="polite"></div>
 <div id="player">
   <button id="pp"></button><button id="replay"></button>
   <span id="speedLbl"></span>
@@ -287,6 +308,7 @@
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TEXT } from "./content.js";          // all the words (English + Arabic) come from content.js
 
 // =====================================================================
@@ -312,7 +334,7 @@ const PLACES = {
   brain:   { bones: ["Head"],                     nudge: [0, 0.10, 0.02],     cam: [0.45, 0.10, 0.75] },
   heart:   { bones: ["Spine2"],                   nudge: [0.05, -0.02, 0.12], cam: [-0.35, 0.15, 0.9] },
   vessels: { bones: ["RightArm", "RightForeArm"], nudge: [0, 0, 0.04],        cam: [-0.6, 0.25, 0.8] },
-  marrow:  { bones: ["LeftUpLeg", "LeftLeg"],     nudge: [0.01, 0, 0.0],      cam: [0.5, 0.15, 0.9] },
+  marrow:  { bones: ["Hips"],                     nudge: [0.12, 0.10, 0.02],  cam: [0.5, 0.15, 0.9] },   // left hip bone (iliac crest): where adults make blood cells
   wound:   { bones: ["LeftForeArm", "LeftHand"],  nudge: [0, 0, 0.04],        cam: [0.6, 0.5, 0.7] },
   liver:   { bones: ["Spine1"],                   nudge: [-0.08, 0, 0.1],     cam: [-0.5, 0.15, 0.8] },
   fat:     { bones: ["Hips"],                     nudge: [0.03, 0.07, 0.13],  cam: [0.35, 0.1, 0.9] }
@@ -343,17 +365,22 @@ const COLORS = { spot: 0xc9471a, order: 0xfacc15, cell: 0x7c3aed, road: 0xef4444
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 100);
 camera.position.copy(HOME.pos);
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // sharper than 2x costs a lot and looks the same
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+let quality = Math.min(devicePixelRatio, 1.5);  // sharpness: above 1.5x costs a lot and looks the same; lowered automatically on slow computers
+renderer.setPixelRatio(quality);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;           // the floor shadow barely changes, so draw it once instead of every frame
 document.body.prepend(renderer.domElement);
+// No graphics card in use (browser setting "hardware acceleration" off)? Then 3D crawls: the visitor gets a note on how to fix it
+const gpuName = (() => { const gl = renderer.getContext(), d = gl.getExtension("WEBGL_debug_renderer_info"); return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ""; })();
+const noGpu = /swiftshader|llvmpipe|software|basic render/i.test(gpuName);
 
-const NIGHT = 0x0c1512;                         // dark background; the fog fades into the same color
+const NIGHT = 0x1a1918;                         // dark background; the fog fades into the same color
 scene.background = new THREE.Color(NIGHT);
 scene.fog = new THREE.Fog(NIGHT, 4.2, 11);       // far things (the floor) melt into the dark
-scene.add(new THREE.HemisphereLight(0xffffff, 0x1e2a26, 0.3));
-const rim = new THREE.DirectionalLight(0x9fd8ff, 1.4);   // cool light from behind outlines the body
+scene.add(new THREE.HemisphereLight(0xffffff, 0x1f1b16, 0.3));
+const rim = new THREE.DirectionalLight(0xffe7c4, 1.4);   // warm cream light from behind outlines the body
 rim.position.set(-2, 3, -3);
 scene.add(rim);
 const torch = new THREE.SpotLight(0xffffff, 0, 0, 0.045, 0.9, 0);   // cursor flashlight: small white circle, edge fades out (penumbra 1)
@@ -374,14 +401,23 @@ scene.add(floor);
 const mistTex = (() => {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, "rgba(200,225,215,1)"); r.addColorStop(1, "rgba(200,225,215,0)");
+  r.addColorStop(0, "rgba(225,215,198,1)"); r.addColorStop(1, "rgba(225,215,198,0)");
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 })();
-const mist = Array.from({ length: 14 }, (_, i) => {
+const mist = Array.from({ length: 8 }, (_, i) => {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: 0.12, depthWrite: false, fog: false }));
   m.scale.set(2.6, 1.1, 1);
   m.userData = { x: (Math.random() - 0.5) * 6, z: -2 + Math.random() * 3.5, speed: 0.04 + Math.random() * 0.05, phase: i };
+  scene.add(m);
+  return m;
+});
+
+// Fever: soft orange heat waves rising off the body (only visible while the body is hot)
+const heatWaves = Array.from({ length: 12 }, (_, i) => {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, color: 0xff7a3d, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.userData = { x: (Math.random() - 0.5) * 0.5, z: (Math.random() - 0.5) * 0.25, k: i / 12, speed: 0.12 + Math.random() * 0.06 };
+  m.visible = false;
   scene.add(m);
   return m;
 });
@@ -391,7 +427,7 @@ scene.add(fx);
 // =====================================================================
 // 3) SKIN (breathing + "going inside" reveal) + SKELETON
 // =====================================================================
-const WHITE = new THREE.Color(0xf8fafc), WARM = new THREE.Color(0xfca5a5);
+const WHITE = new THREE.Color(0xf8fafc), WARM = new THREE.Color(0xff8a65), HEAT_GLOW = new THREE.Color(0xff5a1f);
 const skin = new THREE.MeshStandardMaterial({ color: WHITE.clone(), roughness: 0.45, transparent: true });
 const breath = { value: 0 };
 // Reveal: a bubble grows from the clicked spot. Inside it the skin turns see-through (skeleton shows),
@@ -550,6 +586,77 @@ function fitSkeletonToBody() {
   }
 }
 
+const HEART_SIZE = 0.92;               // the heart model is a bit big for this rib cage
+// World-space points of a mesh (to measure the fit)
+function worldPoints(obj) {
+  const out = [], v = new THREE.Vector3();
+  obj.updateMatrixWorld(true);
+  obj.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) out.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone()); });
+  return out;
+}
+// Move each vertex of a (single) mesh under obj with fn(worldPoint) -> worldPoint
+function warpMesh(obj, fn) {
+  const mesh = obj.isMesh ? obj : obj.children.find(o => o.isMesh);
+  mesh.updateMatrixWorld(true);
+  const p = mesh.geometry.attributes.position, inv = mesh.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld); fn(v); v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); }
+  p.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+  mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere();
+}
+// A value per 1 cm band of x, looked up smoothly in between
+const bands = (pts, pick, from, to) => { const t = []; for (let x = from; x < to; x += 0.01) { const b = pts.filter(p => Math.abs(p.x) >= x && Math.abs(p.x) < x + 0.01); t.push(b.length ? pick(b) : null); } return t; };
+const lookup = (t, from, x) => { const f = (Math.abs(x) - from) / 0.01, i = Math.max(0, Math.min(t.length - 2, Math.floor(f))), k = Math.min(1, Math.max(0, f - i)); const a = t[i] ?? t[i + 1], b = t[i + 1] ?? t[i]; return a == null ? null : a + (b - a) * k; };
+
+// Shoulders: squash the top of the shoulder bones down so they end 1.2 cm under the skin
+function lowerShoulders() {
+  const BASE = 1.36, FROM = 0.10, TO = 0.30;
+  const skinTop = bands(worldPoints(model).filter(p => p.y > 1.25 && p.y < 1.6), b => Math.max(...b.map(p => p.y)), FROM, TO);
+  const bonePts = worldPoints(skeleton.children.find(o => o.name.endsWith("_merged"))).filter(p => p.y > BASE && p.y < 1.6);
+  const boneTop = bands(bonePts, b => Math.max(...b.map(p => p.y)), FROM, TO);
+  const squash = skinTop.map((s, i) => s == null || boneTop[i] == null ? 1 : Math.min(1, (s - 0.012 - BASE) / (boneTop[i] - BASE)));
+  warpMesh(skeleton.children.find(o => o.name.endsWith("_merged")), v => {
+    if (v.y <= BASE || Math.abs(v.x) < FROM) return;
+    const k = lookup(squash, FROM, v.x) ?? 1, fade = Math.min(1, (Math.abs(v.x) - FROM) / 0.03);   // ease in from the neck
+    v.y = BASE + (v.y - BASE) * (1 - (1 - k) * fade);
+  });
+}
+
+// Liver: lift whatever hangs below the rib cage's front edge up under it (a soft squash, so it keeps its shape)
+function tuckLiver() {
+  const FROM = 0, TO = 0.18;
+  const ribs = worldPoints(skeleton).filter(p => p.y > 1.05 && p.y < 1.45 && p.z > 0.02);
+  const edge = bands(ribs, b => Math.min(...b.map(p => p.y)), FROM, TO);   // lowest front rib at each |x| (the arch)
+  warpMesh(organParts.liver, v => {
+    const a = (lookup(edge, FROM, v.x) ?? 1.05) + 0.01;
+    if (v.y < a) v.y = a - (a - v.y) * 0.15;
+  });
+}
+
+// Glue all meshes under obj (that pass keep) into one mesh with the first one's material
+function mergeInto(obj, keep = () => true) {
+  obj.updateMatrixWorld(true);
+  const inv = obj.matrixWorld.clone().invert(), parts = [];
+  obj.traverse(o => { if (o.isMesh && keep(o)) parts.push(o); });
+  if (parts.length < 2) return;
+  const geos = parts.map(o => {
+    const m = inv.clone().multiply(o.matrixWorld);
+    const g = o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);   // keep only what the look needs
+    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+    g.applyMatrix4(m);
+    if (m.determinant() < 0) {               // mirrored pieces (the right half): flip triangle order so they don't render inside out
+      const ix = g.index.array;
+      for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+    }
+    return g;
+  });
+  const merged = new THREE.Mesh(mergeGeometries(geos), parts[0].material);
+  merged.name = obj.name + "_merged";
+  parts.forEach(o => o.parent.remove(o));
+  obj.add(merged);
+}
+
 // The brain comes from a different (bigger) skull, so size it to fit inside OUR skull
 function fitBrain() {
   const skull = skeleton.children.find(o => o.name.includes("skull"));
@@ -639,10 +746,15 @@ function organCenter(obj) {   // middle of an organ in the world
 // Load everything, then place the spots on the real organs
 const loader = new GLTFLoader();
 const organNames = Object.keys(ORGAN_LOOK);
+const got = {};                      // how much of each model has arrived (0..1), shown as one percentage
+const load = url => loader.loadAsync(url, e => {
+  got[url] = e.total ? e.loaded / e.total : 0;
+  if ($("loading")) $("loading").textContent = `${T().ui.loading} ${Math.round(Object.values(got).reduce((a, b) => a + b, 0) / (2 + organNames.length) * 100)}%`;
+});
 Promise.all([
-  loader.loadAsync("models/body_male.glb"),
-  loader.loadAsync("models/skeleton.glb"),
-  ...organNames.map(n => loader.loadAsync(`models/organs/${n}.glb`)),
+  load("models/body_male.glb"),
+  load("models/skeleton.glb"),
+  ...organNames.map(n => load(`models/organs/${n}.glb`)),
   fetch("models/organs/arteries.json").then(r => r.json())
 ]).then(([b, s, ...rest]) => {
   // artery center lines -> world positions (Vector3)
@@ -669,6 +781,13 @@ Promise.all([
   warpOrgans();                       // organs follow the skeleton's move
   fitBrain();                          // brain sized to sit inside the skull
   fixArms();
+  // Speed: the brain is 141 pieces, the liver 8, the skeleton 134 bones. Each piece costs the graphics card one draw per frame,
+  // so glue each into one piece (laptops feel this most). Done after all the fitting above, which moves pieces one by one.
+  mergeInto(organParts.brain);
+  mergeInto(organParts.liver);
+  mergeInto(skeleton, o => !o.name.includes("skull"));   // the skull keeps its own see-through look
+  lowerShoulders();                    // shoulder bones poked ~1.7 cm out of the skin top
+  tuckLiver();                         // liver's lower edge hung ~7 cm below the front of the ribs
   // Heart beats around its own middle: put it inside a "pivot" group placed at its center
   const hb = new THREE.Box3().setFromObject(organParts.heart).getCenter(new THREE.Vector3());
   const local = organs.worldToLocal(hb.clone());
@@ -676,6 +795,7 @@ Promise.all([
   heartPivot.position.copy(local);
   organParts.heart.position.sub(local);
   heartPivot.add(organParts.heart);
+  heartPivot.position.z -= 0.008 / ORGAN_SCALE;   // 8 mm back, so the beating heart stays behind the ribs
   organs.add(heartPivot);
   organs.updateMatrixWorld(true);   // refresh positions after the move (else the heart reads as 0,0,0 = the floor)
 
@@ -685,6 +805,9 @@ Promise.all([
   PLACES.brain.pos = organCenter(organParts.hypothalamus);
   for (const key of Object.keys(PLACES)) spots[key] = makeSpot(key);
   $("loading").remove();
+  if (location.search.includes("debug")) window.__dbg = { THREE, scene, model, get skeleton() { return skeleton; }, organParts, organs };   // ?debug: lets a checker measure the fit
+  renderer.shadowMap.needsUpdate = true;          // draw the floor shadow now that the body is here
+  fpsStart = performance.now(); fpsFrames = 0;   // start judging speed only after loading
   openFromLink();                      // a link like .../#bullwhip starts that scenario
 }).catch(e => {                        // e.g. opened as a file instead of through the server
   console.error(e);
@@ -794,18 +917,16 @@ function resetSpots() {
 function showInfo(key) {
   const ui = T().ui;
   if (!key) {
-    $("card").innerHTML = `<div class="label">${ui.homeLabel}</div><h2>${ui.homeTitle}</h2><p>${ui.homeText}</p>` +
-      `<hr><div class="label">${ui.keyTitle}</div><ul class="key">` +   // the map key: every part and its SCM job
+    $("card").innerHTML = `<h1>${ui.homeLabel}</h1><p>${ui.homeText}</p>` +
+      `<hr><h3>${ui.keyTitle}</h3><ul class="key">` +   // the map key: every part and its SCM job
       KEY_ORDER.map(k => `<li data-part="${k}" tabindex="0"><b>${T().parts[k].name}</b><i>${T().parts[k].role}</i><span>${T().parts[k].key}</span></li>`).join("") + `</ul>`;
     return;
   }
   const p = T().parts[key];
   $("card").innerHTML = `
-    <div class="label">${ui.inBody}</div>
     <h2>${p.name}</h2><p>${p.body}</p>
     <hr>
-    <div class="label">${ui.inScm}</div>
-    <h2>${p.role}</h2><p>${p.roleText}</p>
+    <h2><span class="role">${ui.inScm}:</span> ${p.role}</h2><p>${p.roleText}</p>
     ${playing === "normal" ? "" : `<div class="problem"><b>${ui.problem}: ${p.problem}.</b> ${p.problemText}</div>`}`;   // the healthy run has no problem
   const c = T().scenarios[p.scenario].case;     // small FAQ: a real company that had this problem
   if (c && playing !== "normal") $("card").insertAdjacentHTML("beforeend", `<details class="case"><summary>${ui.caseQ}</summary>
@@ -969,6 +1090,8 @@ const simSeconds = since => (simNow - since) / 1000 / SLOW;   // so pace/speed n
 let captionStep = null;
 function caption(stepName) {
   captionStep = stepName;
+  receipt.push({ t: simSeconds(runStart), step: stepName });
+  renderReceipt();
   markSteps();
   if (stepName === "done") finishScenario();
 }
@@ -1059,6 +1182,8 @@ let pulses = [], slowUntil = 0;
 function alertAt(name, pos, kind = "bad", n = "") {
   const el = $("alert");
   el.textContent = T().scenarios[playing].alerts[name].replace("{n}", n);
+  receipt.push({ t: simSeconds(runStart), alert: name, n, kind });
+  renderReceipt();
   el.className = kind;
   void el.offsetWidth;                           // restart the pop animation
   el.classList.add("show");
@@ -1072,6 +1197,22 @@ function alertAt(name, pos, kind = "bad", n = "") {
   if (kind !== "good") slowUntil = performance.now() + 1400;   // slow motion for the bad moments
 }
 function hideAlert() { $("alert").className = ""; }
+
+// ----- RECEIPT: every step and alert of the run, with its time; the final numbers are added at the end -----
+let receipt = [], runStart = 0;
+function renderReceipt() {
+  const el = document.querySelector(`.scenario[data-key="${playing}"] .receipt`);
+  if (!el) return;
+  const ui = T().ui, S = T().scenarios[playing];
+  const time = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const lines = receipt.map(r => r.step
+    ? `<li><time>${time(r.t)}</time><span>${S.steps[r.step].replace(/^\d+\.\s*/, "")}</span></li>`
+    : `<li class="alert ${r.kind}"><time>${time(r.t)}</time><span>${S.alerts[r.alert].replace("{n}", r.n)}</span></li>`).join("");
+  const tot = !resultOn ? "" : `<div class="tot"><h4>${ui.receiptTotal}</h4>` + Object.keys(kpi).filter(k => !k.startsWith("_")).map(k =>
+    `<div><span>${T().kpis[k]}</span><b class="${KPI_STATUS[k]?.(kpi[k]) === "bad" ? "bad" : ""}">${KPI_FORMAT[k](kpi[k])}</b></div>`).join("") + `</div>`;
+  el.innerHTML = `<h4>${ui.receiptTitle}</h4>` + (lines ? `<ol>${lines}</ol>` : `<p class="empty">…</p>`) + tot;
+  (el.querySelector(".tot") || el.querySelector("li:last-child"))?.scrollIntoView({ block: "nearest", behavior: "smooth" });   // keep the newest line in view
+}
 function heartColor(hex) { organParts.heart?.traverse(o => { if (o.isMesh) o.material.color.set(hex); }); }
 
 // ----- Narration (off): to add voice later, put audio/en/bullwhip.mp3 (and audio/ar/...) in the folder and set VOICE = true -----
@@ -1109,6 +1250,7 @@ function stopScenario() {
   playing = null;
   captionStep = null;
   resultOn = false;
+  receipt = [];
   $("quiz").hidden = true;
   fx.traverse(o => {                             // free the GPU memory of roads and ball colors
     if (o.material) o.material.dispose();
@@ -1139,6 +1281,7 @@ async function playScenario(key, opts = {}) {
   mode = "scenario";
   playing = key;
   runOpts = opts;
+  runStart = simNow;
   const id = runId, focus = T().scenarios[key].focus;
   selected = focus;
   buildTabs();
@@ -1164,19 +1307,20 @@ function finishScenario() {
   resultOn = true;
   $("quiz").innerHTML = resultHTML();
   $("quiz").hidden = false;
+  renderReceipt();
   showInfo(selected);
   if (doneWaiter) { doneWaiter(); doneWaiter = null; }
 }
 function resultHTML() {
   const ui = T().ui, S = T().scenarios[playing], key = playing;
-  let h = `<button id="quizClose" aria-label="Close">×</button><div class="label">${S.title}</div><h3>${S.fixes ? S.question || ui.tryFix : ui.lesson}</h3>`;
+  let h = `<button id="quizClose" aria-label="Close">×</button><h3>${S.fixes ? S.question || ui.tryFix : ui.lesson}</h3>`;
   if (runOpts.fix) {
     const f = S.fixes[runOpts.fix];
     const said = { great: ui.verdictGreat, good: ui.verdictGood, bad: ui.verdictBad }[f.grade];
     h += `<div class="verdict ${f.grade}"><b>${said}</b> ${f.result}</div>`;
   }
   if (S.fixes) h += Object.entries(S.fixes).map(([id, f]) =>
-    `<button class="fix${runOpts.fix === id ? " on " + f.grade : ""}" data-fix="${id}">${f.label}<small>${f.body}</small></button>`).join("");
+    `<button class="fix${runOpts.fix ? " " + f.grade : ""}${runOpts.fix === id ? " on" : ""}" data-fix="${id}">${f.label}<small>${f.body}</small></button>`).join("");
   h += S.fixes ? `<hr><div class="label">${ui.lesson}</div><p>${S.lesson}</p>` : `<p>${S.lesson}</p>`;
   const cols = [];                               // before / after table
   if (BASELINE[key]) cols.push([ui.healthy, BASELINE[key]]);
@@ -1294,8 +1438,8 @@ async function shipCells(count, gap, id, onArrive, { from = 0, to = 1, curve = r
 
 async function playSupply(id, key, fix) {
   spots.marrow.visible = true;
-  // Real road: thigh → femoral artery → iliac → aorta → heart → left arm arteries → wound
-  route = arteryRoad([partPosition(PLACES.marrow), "Femoral artery.l", "External iliac artery.l", "Common iliac artery.l",
+  // Real road: hip bone → iliac → aorta → heart → left arm arteries → wound
+  route = arteryRoad([partPosition(PLACES.marrow), "External iliac artery.l", "Common iliac artery.l",
                       "Abdominal aorta", "Thoracic aorta", partPosition(PLACES.heart),
                       "Left subclavian artery", "Axillary artery.l", "Brachial artery.l", partPosition(PLACES.wound)]);
   drawRoad(route, COLORS.road);
@@ -1560,9 +1704,12 @@ async function playFever(id, key, fix) {
   const goal = fix === "correct" ? 37.5 : fix === "harder" ? 41 : 40.6;
   const step = fix === "harder" ? 0.8 : 0.6, effort = fix === "correct" ? 2 : fix === "harder" ? 12 : 7;
   warmTarget = fix === "correct" ? 0.2 : 1;
+  showTags([[brain, "planner"], [heart, "team"], [partPosition(PLACES.heart).add(V(0.28, 0.12, 0)), "heat"]]);
+  const heatTag = tags[2].el;
   for (let n = 0; n < 6; n++) {
     roads.forEach(r => flow(r, fix === "harder" ? 2 : 1, 120, COLORS.heat, id, () => {}, 1600));
     kpiSet("actual", Math.min(kpi.actual + step, goal));
+    heatTag.textContent = `${T().ui.tags.heat} ${kpi.actual.toFixed(1)}°C`;   // live temperature next to the body
     kpiSet("energy", kpi.energy + effort);
     await sleep(600); if (id !== runId) return;
   }
@@ -1588,17 +1735,17 @@ function buildTabs() {
     const testing = playing === key && isTest();   // testing a fix: show what's being tested instead of the steps
     const tested = !testing ? "" : runOpts.fix ? S.fixes[runOpts.fix].label : `${ui.amp} ×${runOpts.amp}`;
     box.innerHTML = `<h3>${S.title}</h3><div class="more"><p><b>${ui.scm}:</b> ${S.scm}</p><p><b>${ui.body}:</b> ${S.body}</p>` +
-      (testing ? `<p class="testing">${ui.testing} ${tested}</p>`
-               : `<ul class="steps">${Object.values(S.steps).map(s => `<li>${s}</li>`).join("")}</ul>`) + `</div>`;
-    box.addEventListener("click", e => {
-      const r = box.getBoundingClientRect();
-      playing === key ? goHome() : playScenario(key);                    // click again = stop
-      // the list may have been rebuilt, so put the ripple in the row that's on screen now
-      document.querySelector(`.scenario[data-key="${key}"]`)?.insertAdjacentHTML("beforeend",
-        `<span class="rip" onanimationend="this.remove()" style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px"></span>`);
-    });
+      (testing ? `<p class="testing">${ui.testing} ${tested}</p>` : "") +
+      (playing === key ? `<div class="receipt" aria-live="polite"></div>`             // while it plays: the live receipt instead of the step list
+                       : testing ? "" : `<ul class="steps">${Object.values(S.steps).map(s => `<li>${s}</li>`).join("")}</ul>`) + `</div>`;
+    box.tabIndex = 0;
+    box.setAttribute("role", "button");
+    if (!box.classList.contains("open")) box.setAttribute("aria-label", S.title);   // closed rows read as just their name
+    box.addEventListener("click", () => { if (playing !== key) playScenario(key); });   // the open one stays open; "Back to full body" closes it
+    box.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === box) { e.preventDefault(); box.click(); } });
     list.appendChild(box);
   }
+  renderReceipt();
 }
 function refreshButtons() {
   const ui = T().ui;
@@ -1616,8 +1763,9 @@ function applyLanguage() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   if ($("loading")) $("loading").textContent = ui.loading;
+  $("slowText").textContent = ui.noGpu;
+  if (noGpu) $("slowNote").hidden = false;
   $("kpiTitle").textContent = ui.kpiTitle;
-  $("startLabel").textContent = ui.scenario;
   $("startBtn").textContent = ui.start;
   refreshButtons();
   buildTabs();
@@ -1627,26 +1775,6 @@ function applyLanguage() {
   markSteps();
   tags.forEach(t => t.el.textContent = ui.tags[t.el.dataset.name]);
 }
-// Magnetic buttons: lean up to 6 px toward the cursor while it is over them
-addEventListener("pointermove", e => {
-  const b = e.target.closest?.(".tourbtn, #startBtn");
-  document.querySelectorAll(".tourbtn, #startBtn").forEach(x => { if (x !== b) { x.style.removeProperty("--mx"); x.style.removeProperty("--my"); } });
-  if (!b) return;
-  const r = b.getBoundingClientRect();
-  b.style.setProperty("--mx", ((e.clientX - r.left - r.width / 2) / r.width * 12).toFixed(1) + "px");
-  b.style.setProperty("--my", ((e.clientY - r.top - r.height / 2) / r.height * 8).toFixed(1) + "px");
-});
-// Tilt card: the right info card leans slightly toward the mouse, with a small light under the cursor (not on touch, not if the user asked for less motion)
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-$("card").addEventListener("pointermove", e => {
-  if (e.pointerType !== "mouse" || calm.matches) return;
-  const r = $("card").getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-  $("card").style.setProperty("--ry", (x * 5).toFixed(2) + "deg");    // up to ±2.5°
-  $("card").style.setProperty("--rx", (-y * 4).toFixed(2) + "deg");   // up to ±2°
-  $("cardLight").style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-  $("cardLight").classList.add("on");
-});
-$("card").addEventListener("pointerleave", () => { $("card").style.removeProperty("--rx"); $("card").style.removeProperty("--ry"); $("cardLight").classList.remove("on"); });
 $("lang").addEventListener("click", () => { lang = lang === "en" ? "ar" : "en"; applyLanguage(); });applyLanguage();
 
 // The side boxes cover part of the screen, so the 3D picture is centered in the FREE space between them
@@ -1670,8 +1798,24 @@ layout();
 // 12) EVERY FRAME (~60 times a second)
 // =====================================================================
 const clock = new THREE.Clock();
+// Slow computer? Every 2 s check the frame rate; under 30 fps, draw fewer pixels (down to 0.75x) until it's smooth
+let fpsStart = Infinity, fpsFrames = 0;
+function checkSpeed(now) {
+  fpsFrames++;
+  if (now - fpsStart < 2000) return;
+  const fps = fpsFrames * 1000 / (now - fpsStart);
+  fpsStart = now; fpsFrames = 0;
+  if (fps < 30 && quality > 0.75 && !document.hidden) {
+    quality = Math.max(0.75, quality - 0.25);
+    renderer.setPixelRatio(quality);
+    renderer.setSize(innerWidth, innerHeight);
+  }
+}
+document.addEventListener("visibilitychange", () => { fpsStart = performance.now(); fpsFrames = 0; });   // a hidden tab pauses; don't count that as slow
+
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;   // no big jump after switching tabs
+  checkSpeed(performance.now());
 
   breath.value = 0.007 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 4.5));    // one breath every ~4.5 s
 
@@ -1685,11 +1829,20 @@ renderer.setAnimationLoop(() => {
 
   if (heartPivot) {                                          // heartbeat: ~70 beats per minute
     const beat = heartStopped ? 0 : Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15)), 8);
-    heartPivot.scale.setScalar(1 + 0.07 * beat);
+    heartPivot.scale.setScalar(HEART_SIZE * (1 + 0.04 * beat));   // a gentle beat that never pushes through the ribs
   }
 
   warm += (warmTarget - warm) * Math.min(dt * 1.5, 1);                     // fever: skin turns pink
   skin.color.copy(WHITE).lerp(WARM, warm);
+  skin.emissive.copy(HEAT_GLOW).multiplyScalar(warm * (0.16 + 0.08 * Math.sin(t * 4)));   // the skin glows and throbs with heat
+  for (const m of heatWaves) {                                               // heat waves rise from the body and fade out at the top
+    m.visible = warm > 0.03;
+    if (!m.visible) continue;
+    const u = m.userData; u.k = (u.k + u.speed * dt) % 1;
+    m.position.set(u.x + 0.03 * Math.sin(t * 2 + u.k * 9), 0.7 + u.k * 1.3, u.z);
+    m.scale.setScalar(0.25 + u.k * 0.35);
+    m.material.opacity = warm * 0.35 * Math.sin(u.k * Math.PI);
+  }
 
   for (const [k, spot] of Object.entries(spots)) {
     const lit = k === (hovered || keyHover);
@@ -1748,7 +1901,7 @@ renderer.setAnimationLoop(() => {
   const litKey = hovered || keyHover;
   $("hoverTag").hidden = !(litKey && spots[litKey]?.visible);   // no label for a hidden spot
   if (!$("hoverTag").hidden) {
-    $("hoverTag").textContent = T().parts[litKey].name;
+    if ($("hoverTag").textContent !== T().parts[litKey].name) $("hoverTag").textContent = T().parts[litKey].name;
     const p = spots[litKey].position.clone().project(camera);
     $("hoverTag").style.transform = `translate(${(p.x + 1) / 2 * innerWidth}px, ${(1 - p.y) / 2 * innerHeight}px) translate(-50%, calc(-100% - 30px))`;
   }

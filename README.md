@@ -3,7 +3,7 @@
 An interactive 3D website that explains supply chain management through the human body.
 The heart is a distribution hub, the liver is a warehouse, bone marrow is a factory, and a fever is a planning error.
 
-**Live site:** [https://abdulrahmanb.github.io/body-scm/](https://abdulrahamnb.github.io/body-scm/)
+**Live site:** https://abdulrahamnb.github.io/body-scm/
 
 ## What you can do
 - Hover over the orange spots to see what each body part does in the supply chain.
