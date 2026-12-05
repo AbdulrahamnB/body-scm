@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Body as a Supply Chain</title>
+<meta name="description" content="An interactive 3D body that explains supply chain management: the heart is a distribution hub, the liver is a warehouse, a fever is a planning error. 8 scenarios with quizzes, in English and Arabic.">
+<meta property="og:title" content="The Body as a Supply Chain">
+<meta property="og:description" content="Learn supply chain management through the human body. Interactive 3D, 8 scenarios, quizzes, English and Arabic.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23262B29'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23C9471A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400..500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================================
+     LOOK: dark night scene with fog + "anatomy atlas" labels (italic serif with pointer lines)
+           + dark grey rounded panels, light grey rounded buttons, condensed numbers, burnt-orange accent
+     ===================================================================== */
+  :root {
+    --paper: #E6EEEA;  --night: #0C1512;  --mist: #9FB3AB;  --ease: cubic-bezier(.2,.8,.2,1);  --ink: #14181C;  --vis: #C9471A;  --vis-soft: #FFE7DC;  --blood: #B3261E;
+    --text: #2B3833;   --muted: #66756F; --good: #D6EBDD; --warn: #FFE0B5;
+    --panel: #262B29; --line: #3A413E;   /* dark grey text boxes and their borders */
+    --sans: Archivo, "IBM Plex Sans Arabic", system-ui, sans-serif;     /* Arabic letters fall back to the Arabic font */
+    --serif: Fraunces, "Noto Naskh Arabic", Georgia, serif;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans); color: var(--ink); background: var(--night); }
+  canvas { display: block; }
+  button { font-family: inherit; color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--vis); outline-offset: 2px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; font: italic 18px var(--serif); color: var(--mist); pointer-events: none; }
+  .label { font: italic 400 13px/1.3 var(--serif); color: var(--muted); }
+  .big { font-weight: 800; font-stretch: 78%; line-height: 1.02; letter-spacing: -.01em; }
+
+  /* Buttons: hover = lighter and lifts, press = goes back down */
+  .tourbtn, .fix, .btn, #start button { transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .2s var(--ease); }
+  /* All buttons: light grey, rounded; hover = lighter + lifts with a soft shadow */
+  .tourbtn, .fix, .btn, #start button, #player { background: #D3DAD7; color: var(--ink); border: 1px solid #14181C33; border-radius: 10px; }
+  .tourbtn:hover, .fix:hover, .btn:hover, #start button:hover { background: #EDF1EF; }
+  .fix:hover, .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #0007; }
+  /* Magnetic main buttons: they lean toward the cursor (--mx/--my set by JS) and lift */
+  .tourbtn, #start button { transform: translate(var(--mx, 0px), var(--my, 0px)); }
+  .tourbtn:hover, #start button:hover { transform: translate(calc(var(--mx, 0px) - 2px), calc(var(--my, 0px) - 2px)); box-shadow: 0 6px 16px #0007; }
+  .tourbtn:active, .fix:active, .btn:active, #start button:active { transform: none; box-shadow: none; }
+
+  #card, #scenarios, #kpis, #start, #alert, #quiz {
+    --ink: #EEF2F0; --text: #C9D1CE; --muted: #8F9B96; --blood: #E8765C; --vis-soft: #3D261D; --good: #1E3D2C; --warn: #4A3B1D; color: var(--ink); }
+  .tourbtn, .fix, #start button { color: #14181C; }           /* grey buttons keep dark text */
+
+  /* ===== RIGHT: the waybill card (body part on top | thick line | supply chain below) ===== */
+  #card { position: fixed; top: 64px; right: 20px; width: 320px; box-sizing: border-box; background: var(--panel); border: 2px solid var(--line);
+          padding: 14px 18px 16px; max-height: calc(100vh - 140px); overflow-y: auto; }
+  #card h2 { margin: 2px 0 6px; font-size: 25px; font-weight: 800; font-stretch: 78%; line-height: 1.02; }
+  #card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+  #card hr { border: none; border-top: 2px solid var(--line); margin: 14px -18px; }
+  #card .problem { margin-top: 10px; padding: 8px 10px; background: var(--vis-soft); box-shadow: inset 5px 0 0 var(--vis); padding-inline-start: 14px; font-size: 14px; line-height: 1.45; }
+
+  /* ===== LEFT: scenario list = rows of one waybill ===== */
+  #scenarios { position: fixed; left: 20px; top: 16px; width: 240px; max-height: calc(100vh - 86px); overflow-y: auto;
+               display: flex; flex-direction: column; padding: 0 6px 6px 0;
+               scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #card { scrollbar-width: thin; scrollbar-color: var(--line) transparent; border-radius: 14px; }
+  .scenario { background: var(--panel); border: 2px solid var(--line); margin-top: 6px; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+              transition: box-shadow .25s var(--ease), background .25s var(--ease); }
+  .scenario h3 { margin: 0; font-size: 14px; font-weight: 500; transition: transform .25s var(--ease); }
+  .scenario:hover { background: var(--vis-soft); box-shadow: inset 6px 0 0 var(--vis); }
+  .scenario:hover h3 { transform: translateX(4px); }
+  [dir="rtl"] .scenario:hover h3 { transform: translateX(-4px); }
+  .scenario .more { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .35s, opacity .35s; }
+  .scenario p { font-size: 13px; line-height: 1.45; color: var(--text); margin: 8px 0 0; }
+  .scenario.open { padding: 12px 14px; }
+  .scenario.open h3 { font-size: 20px; font-weight: 800; font-stretch: 78%; line-height: 1.05; }
+  .scenario.open .more { max-height: 700px; opacity: 1; }
+  /* Click = an orange ripple spreads from where you clicked, inside the row */
+  .scenario { position: relative; overflow: hidden; flex-shrink: 0; }   /* never squash rows when the list is short: it scrolls instead */
+  /* Tilt card: the right info card leans a few degrees toward the cursor (--rx/--ry set by JS) */
+  #card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .4s var(--ease); }
+  /* Small light ON TOP of the card under the cursor: it brightens the words it passes over */
+  #cardLight { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; z-index: 4;
+               background: radial-gradient(circle, #ffffff40, #ffffff14 45%, transparent 70%); opacity: 0; transition: opacity .3s; }
+  #cardLight.on { opacity: 1; }
+  .rip { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--vis);
+         pointer-events: none; animation: rip .6s var(--ease) forwards; }
+  @keyframes rip { from { transform: scale(0); opacity: .45; } to { transform: scale(30); opacity: 0; } }
+  .tourbtn { width: 100%; text-align: start; padding: 10px 12px; margin-bottom: 4px;
+             font-size: 17px; font-weight: 800; font-stretch: 78%; cursor: pointer; }
+  #scenarios > .label { margin: 12px 0 6px; color: var(--mist); }
+  /* One scenario chosen: the others step away and the chosen box is "picked up" out of the list, bigger, so it's easy to follow */
+  #scenarios:has(.scenario.open) { width: 280px; padding: 0 22px 30px 0; }
+  #scenarios:has(.scenario.open) > .label, #scenarios:has(.scenario.open) .scenario:not(.open) { display: none; }
+  .scenario.open { margin-top: 10px; border-radius: 12px; box-shadow: inset 6px 0 0 var(--vis), 0 18px 40px #000b; animation: grab .55s var(--ease); }
+  .scenario.open p, .scenario.open .steps li { font-size: 14.5px; }
+  @keyframes grab { 0% { transform: translate(-6px, 14px) scale(.94); opacity: .4; } 60% { transform: translate(4px, -3px) scale(1.02); opacity: 1; } 100% { transform: none; } }
+
+  /* ===== BOTTOM: live numbers bar, just above the play controls ===== */
+  #kpis { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); display: none;   /* sits just above the play controls */
+          background: var(--panel); border: 2px solid var(--line); max-width: 560px; }
+  #kpis .label { padding: 5px 10px; border-bottom: 2px solid var(--line); }
+  #kpiTiles { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(84px, auto)); gap: 2px; background: var(--line); }
+  .kpi { background: var(--panel); padding: 7px 10px 8px; transition: background .3s; }
+  .kpi .v { font-size: 28px; font-weight: 800; font-stretch: 75%; line-height: 1; font-variant-numeric: tabular-nums; }
+  .kpi .n { font-size: 11px; color: var(--text); margin-top: 3px; }
+  .kpi.good { background: var(--good); } .kpi.warn { background: var(--warn); } .kpi.bad { background: var(--vis); }
+  .kpi.bump .v { animation: bump .25s; }
+  @keyframes bump { 50% { transform: scale(1.12); } }
+
+  /* ===== MIDDLE: "start scenario" box (after clicking a spot) ===== */
+  #start { position: fixed; left: 50%; top: 72%; transform: translate(-50%, -50%); display: none;
+           background: var(--panel); border: 2px solid var(--line); padding: 12px 20px 16px; text-align: center; }
+  #start h3 { margin: 2px 0 12px; font-size: 22px; font-weight: 800; font-stretch: 78%; }
+  #start button { padding: 9px 20px; font-size: 16px; font-weight: 800; cursor: pointer; }
+
+  /* ===== QUIZ pop-up at the end of a run: "what would you do?" + fixes, then the lesson ===== */
+  #quiz { position: fixed; left: calc(50% - 250px); bottom: 76px; width: 420px; box-sizing: border-box; max-height: calc(100vh - 250px); overflow-y: auto;
+          background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 16px; box-shadow: 0 24px 60px #000c;
+          animation: grab .55s var(--ease); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #quiz { z-index: 5; }  #quiz[hidden] { display: none; }   /* above the floating 3D labels */
+  #quiz h3 { margin: 0 28px 4px 0; font-size: 22px; font-weight: 800; font-stretch: 78%; line-height: 1.1; }
+  #quiz p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+  #quiz hr { border: none; border-top: 1px solid var(--line); margin: 14px -18px; }
+  #quizClose { position: absolute; top: 10px; inset-inline-end: 10px; width: 30px; height: 30px; border-radius: 50%; border: none;
+               background: #3A413E; color: var(--ink); font-size: 18px; cursor: pointer; }
+  #quizClose:hover { background: #4C5551; }
+
+  /* ===== Steps checklist inside the open scenario ===== */
+  .steps { list-style: none; padding: 0; margin: 10px 0 0; }
+  .steps li { font-size: 13px; line-height: 1.4; color: var(--muted); padding: 5px 8px; margin-top: 2px; }
+  .steps li.now { color: var(--ink); background: var(--vis-soft); box-shadow: inset 4px 0 0 var(--vis); font-weight: 500; }
+  .steps li.past { color: var(--ink); }
+  .testing { font-weight: 500; color: var(--blood); }
+
+  /* ===== RIGHT CARD extras: real case, lesson, before/after, fixes, what-if ===== */
+  /* Map key on the home card: hover a row = its spot lights up on the body */
+  .key { list-style: none; margin: 4px 0 0; padding: 0; }
+  .key li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 7px 6px; border-top: 1px solid #14181C26; cursor: pointer; transition: background .12s, box-shadow .12s; }
+  .key li:first-child { border-top: none; }
+  .key b { font-size: 14px; font-weight: 500; }
+  .key i { font: italic 14px var(--serif); color: var(--blood); text-align: end; }
+  .key span { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+  .key li:hover, .key li:focus-visible { background: var(--vis-soft); box-shadow: inset 4px 0 0 var(--vis); outline: none; }
+  [dir="rtl"] .key li:hover, [dir="rtl"] .key li:focus-visible { box-shadow: inset -4px 0 0 var(--vis); }
+  .case { margin-top: 12px; }
+  .case summary { cursor: pointer; font: italic 15px var(--serif); text-decoration: underline 1px var(--vis); text-underline-offset: 4px; }
+  .case summary:hover { text-decoration-thickness: 3px; }
+  .case p { font-size: 13px; margin-top: 6px; }
+  .case a { display: inline-block; margin-top: 6px; color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: underline 2px var(--vis); text-underline-offset: 3px; }
+  .case a:hover { background: var(--vis-soft); }
+  .cmp { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; border: 2px solid var(--line); }
+  .cmp th { font-size: 11px; font-weight: 500; padding: 5px 4px; border: 1px solid var(--line); background: var(--panel); }
+  .cmp td { padding: 5px 4px; text-align: center; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .cmp td:first-child { text-align: start; color: var(--text); }
+  .cmp td.good { background: var(--good); } .cmp td.warn { background: var(--warn); } .cmp td.bad { background: var(--vis); }
+  .verdict { margin: 10px 0; padding: 8px 10px; border: 2px solid var(--line); font-size: 13.5px; line-height: 1.45; }
+  /* Quiz grades: great = green, good = orange, bad = dark red (verdict box + the answer you picked) */
+  .verdict.great { background: #1E4A30; border-color: #3FA36B; } .verdict.good { background: #55300F; border-color: var(--vis); } .verdict.bad { background: #4A1515; border-color: #B3261E; }
+  .fix { display: block; width: 100%; text-align: start; margin-top: 8px;
+         padding: 8px 10px; font-weight: 500; font-size: 13.5px; cursor: pointer; }
+  .fix small { display: block; font-weight: 400; color: #55615C; margin-top: 2px; font-size: 12.5px; }
+  .fix.on.great { background: #9ED9B3; } .fix.on.good { background: #F2B48E; } .fix.on.bad { background: #E8A0A0; }
+  .whatif { display: block; font-size: 13px; margin-top: 6px; } .whatif input { width: 100%; accent-color: var(--vis); }
+
+  /* ===== 3D labels = atlas figure labels: italic name + a thin pointer line down to the part ===== */
+  #tags { position: fixed; inset: 0; pointer-events: none; }
+  #scenarios, #card, #kpis, #player { z-index: 2; }        /* text boxes stay above the floating 3D labels */
+  #hoverTag { position: fixed; pointer-events: none; font-size: 17px; }
+  .tag { position: absolute; left: 0; top: 0; white-space: nowrap; font: italic 500 15px var(--serif); color: var(--paper);
+         padding: 0 4px 2px; border-bottom: 1px solid var(--paper);
+         text-shadow: 0 0 3px var(--night), 0 0 6px var(--night), 0 0 10px var(--night); }
+  .tag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 26px; background: var(--paper); }
+  .tag::before { content: ""; position: absolute; left: calc(50% - 3px); top: calc(100% + 24px); width: 7px; height: 7px; border-radius: 50%; background: var(--paper); }
+
+  /* ===== BIG ALERT = a rubber stamp slammed on the waybill ===== */
+  #alert { position: fixed; top: 140px; left: calc(50% - 40px); display: none; transform: translateX(-50%) rotate(-3deg);
+           background: var(--panel); border: 3px solid currentColor; outline: 1px solid currentColor; outline-offset: 3px;
+           font-size: 26px; font-weight: 800; font-stretch: 78%; padding: 8px 20px; white-space: nowrap; pointer-events: none; }
+  #alert.bad { color: var(--blood); } #alert.warn { color: #F5B04A; } #alert.good { color: #5CC48C; }
+  #alert.show { display: block; animation: stamp 3.2s forwards; }
+  @keyframes stamp { 0% { opacity: 0; transform: translateX(-50%) rotate(-3deg) scale(1.7); }
+                     6% { opacity: 1; transform: translateX(-50%) rotate(-3deg) scale(.96); }
+                     10% { transform: translateX(-50%) rotate(-3deg) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) rotate(-3deg); } }
+
+  /* ===== BOTTOM: player controls ===== */
+  #player { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: none; align-items: stretch;
+            font-size: 13px; }
+  #player button { background: none; border: none; border-inline-start: 1px solid #14181C33; padding: 8px 12px; font-size: 14px;
+                   font-weight: 500; cursor: pointer; transition: background .12s; }
+  #player button:first-child { border-inline-start: none; }
+  #player button:hover { background: #EDF1EF; }
+  #player .spd.on { background: var(--ink); color: #fff; }
+  #speedLbl { font: italic 13px var(--serif); color: var(--muted); padding: 0 10px; align-self: center; border-inline-start: 1px solid #14181C33; align-self: stretch; display: flex; align-items: center; }
+  .btn { position: fixed; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  #back { bottom: 24px; right: 24px; display: none; }
+  #xray { bottom: 24px; left: 24px; }
+  #xray.on, #xray.on:hover { background: var(--ink); color: #fff; }
+  #lang { top: 16px; right: 20px; }
+
+  /* Footer: who made it, credits, and a one-line health disclaimer */
+  #foot { position: fixed; bottom: 3px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; white-space: nowrap;
+          font-size: 11px; color: var(--mist); opacity: .7; }
+  #foot button { background: none; border: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+  #foot:hover { opacity: 1; }
+  #creditsBox { max-width: 440px; background: var(--panel); color: #EEF2F0; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+  #creditsBox::backdrop { background: #0009; }
+  #creditsBox h3 { margin: 0 0 8px; font-size: 22px; font-weight: 800; font-stretch: 78%; }
+  #creditsBox p { font-size: 13.5px; line-height: 1.5; color: #C9D1CE; margin: 8px 0 0; }
+  #creditsBox a { color: inherit; text-decoration: underline 1px var(--vis); }
+  #creditsClose { float: right; width: 30px; height: 30px; border-radius: 50%; border: none; background: #3A413E; color: #EEF2F0; font-size: 18px; cursor: pointer; }
+
+  /* Arabic reads right to left, so the orange marker bars move to the right edge */
+  [dir="rtl"] .scenario:hover { box-shadow: inset -6px 0 0 var(--vis); }
+  [dir="rtl"] .scenario.open { box-shadow: inset -6px 0 0 var(--vis), 0 18px 40px #000b; }
+  [dir="rtl"] .steps li.now { box-shadow: inset -4px 0 0 var(--vis); }
+  [dir="rtl"] #card .problem { box-shadow: inset -5px 0 0 var(--vis); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+    #alert.show { animation: fade 3.2s forwards; }
+    @keyframes fade { 85% { opacity: 1; } 100% { opacity: 0; } }
+  }
+
+  /* ===== SMALLER SCREENS (keep in step with PANEL sizes in layout()) ===== */
+  @media (max-width: 1100px) {
+    #card { width: 270px; }
+    #scenarios { width: 200px; }
+    #scenarios:has(.scenario.open) { width: 236px; }
+    #kpis { max-width: calc(100vw - 540px); }
+    #kpiTiles { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+    .kpi { padding: 6px 7px; } .kpi .v { font-size: 22px; }
+  }
+  /* Phones / narrow windows: scenario list on top, info card at the bottom, body in between */
+  @media (max-width: 760px) {
+    #scenarios, #scenarios:has(.scenario.open) { left: 8px; right: 8px; top: 8px; width: auto; max-height: 26vh; padding: 0 0 12px; }
+    #card { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 30vh; padding: 10px 14px; }
+    #card p, #card .problem { font-size: 13px; }
+    #kpis { bottom: calc(30vh + 96px); left: 8px; right: 8px; transform: none; max-width: none; }
+    #kpis .label { display: none; }
+    #kpiTiles { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+    .kpi { padding: 4px 4px 5px; } .kpi .v { font-size: 18px; } .kpi .n { font-size: 9.5px; line-height: 1.15; }
+    #alert { top: 42vh; left: 50%; font-size: 18px; white-space: normal; text-align: center; width: max-content; max-width: 80vw; }
+    #player { bottom: calc(30vh + 16px); }
+    #card { bottom: 22px; }
+    #foot { gap: 8px; font-size: 9.5px; } #notMedical { display: none; }
+    #player button { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+    #speedLbl { display: none; }
+    #start { top: 58%; }
+    #quiz { left: 8px; right: 8px; width: auto; bottom: calc(30vh + 16px); max-height: 42vh; }
+    #lang, #xray, #back { padding: 5px 9px; font-size: 12px; bottom: calc(30vh + 58px); }
+    #lang { top: auto; right: auto; left: 50%; transform: translateX(-50%); }
+    #xray { left: 8px; }
+    #back { right: 8px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/jsm/" } }
+</script>
+</head>
+<body>
+<div id="loading"></div>
+<div id="cardLight"></div>
+<footer id="foot"><span id="madeBy"></span><button id="creditsBtn"></button><span id="notMedical"></span></footer>
+<dialog id="creditsBox">
+  <button id="creditsClose" aria-label="Close">×</button>
+  <h3 id="creditsTitle">Credits</h3>
+  <p><b>Body and skeleton:</b> Blender Studio, Human Base Meshes. CC0 (public domain).</p>
+  <p><b>Organs and arteries:</b> <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a>, the libre 3D atlas of anatomy.
+     <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Simplified and converted to glTF; the changed organ files are shared under the same license.</p>
+  <p><b>3D engine:</b> <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, MIT License.</p>
+  <p><b>Fonts:</b> Archivo, Fraunces, IBM Plex Sans Arabic, Noto Naskh Arabic (Google Fonts, SIL Open Font License).</p>
+  <p><b>Company stories:</b> summarized from the linked news sources.</p>
+</dialog>
+<div id="card"></div>
+<div id="scenarios"></div>
+<div id="kpis"><div class="label" id="kpiTitle"></div><div id="kpiTiles"></div></div>
+<div id="quiz" hidden></div>
+<div id="start"><div class="label" id="startLabel"></div><h3 id="startTitle"></h3><button id="startBtn"></button></div>
+<div id="tags"></div>
+<div id="hoverTag" class="tag" hidden></div>
+<div id="alert"></div>
+<div id="player">
+  <button id="pp"></button><button id="replay"></button>
+  <span id="speedLbl"></span>
+  <button class="spd" data-s="0.5">0.5×</button><button class="spd on" data-s="1">1×</button><button class="spd" data-s="2">2×</button>
+</div>
+<button id="xray" class="btn"></button>
+<button id="back" class="btn"></button>
+<button id="lang" class="btn"></button>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { TEXT } from "./content.js";          // all the words (English + Arabic) come from content.js
+
+// =====================================================================
+// 0) LANGUAGE: T() = the words in the current language
+// =====================================================================
+let lang = new URLSearchParams(location.search).get("lang") === "ar" ? "ar" : "en";   // ?lang=ar opens in Arabic
+const T = () => TEXT[lang];
+const $ = id => document.getElementById(id);
+
+// =====================================================================
+// 1) WHERE THINGS ARE ON THE BODY
+// =====================================================================
+// The body has no skeleton rig, so these are fixed points measured on it (meters, body 1.8 tall).
+// x = body's left (+) / right (-), y = height from the floor, z = forward (+) / back (-)
+const LANDMARKS = {
+  Head: [0, 1.66, 0],        Spine2: [0, 1.33, 0],     Spine1: [0, 1.18, 0],   Hips: [0, 0.95, 0],
+  LeftArm: [0.19, 1.45, 0],  LeftForeArm: [0.31, 1.16, -0.01],  LeftHand: [0.44, 0.84, 0.01],
+  RightArm: [-0.19, 1.45, 0], RightForeArm: [-0.31, 1.16, -0.01], RightHand: [-0.44, 0.84, 0.01],
+  LeftUpLeg: [0.1, 0.92, 0],  LeftLeg: [0.11, 0.5, 0.01]
+};
+// Each orange spot: between which landmarks, a small nudge, and where the camera flies (from the spot)
+const PLACES = {
+  brain:   { bones: ["Head"],                     nudge: [0, 0.10, 0.02],     cam: [0.45, 0.10, 0.75] },
+  heart:   { bones: ["Spine2"],                   nudge: [0.05, -0.02, 0.12], cam: [-0.35, 0.15, 0.9] },
+  vessels: { bones: ["RightArm", "RightForeArm"], nudge: [0, 0, 0.04],        cam: [-0.6, 0.25, 0.8] },
+  marrow:  { bones: ["LeftUpLeg", "LeftLeg"],     nudge: [0.01, 0, 0.0],      cam: [0.5, 0.15, 0.9] },
+  wound:   { bones: ["LeftForeArm", "LeftHand"],  nudge: [0, 0, 0.04],        cam: [0.6, 0.5, 0.7] },
+  liver:   { bones: ["Spine1"],                   nudge: [-0.08, 0, 0.1],     cam: [-0.5, 0.15, 0.8] },
+  fat:     { bones: ["Hips"],                     nudge: [0.03, 0.07, 0.13],  cam: [0.35, 0.1, 0.9] }
+};
+function partPosition(place) {
+  if (place.pos) return place.pos.clone();       // real organ position (set once the organs load)
+  const p = new THREE.Vector3();
+  place.bones.forEach(b => p.add(new THREE.Vector3(...LANDMARKS[b])));
+  return p.divideScalar(place.bones.length).add(new THREE.Vector3(...place.nudge));
+}
+
+// Camera views
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HOME = innerWidth <= 760                                     // full body (phones: further back so it fits between the list and the card)
+  ? { pos: V(0, 0.95, 6.5), look: V(0, 0.95, 0) }
+  : { pos: V(0, 1.15, 3.8), look: V(0, 1.1, 0) };
+const VIEWS = {
+  arm:   { pos: V(1.5, 1.25, 3.6),  look: V(0.1, 1.05, 0) },     // marrow → wound scenarios
+  torso: { pos: V(-0.9, 1.35, 2.6), look: V(0, 1.15, 0) },       // liver + fat
+  full:  { pos: V(0.7, 1.2, 3.9),   look: V(0, 1.0, 0) }         // heart + brain
+};
+const COLORS = { spot: 0xc9471a, order: 0xfacc15, cell: 0x7c3aed, road: 0xef4444, blood: 0xdc2626,
+                 weak: 0x94a3b8, sugar: 0x16a34a, fat: 0xfbbf24, heat: 0xf97316, clot: 0x450a0a };
+
+// =====================================================================
+// 2) SCENE SETUP
+// =====================================================================
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 100);
+camera.position.copy(HOME.pos);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // sharper than 2x costs a lot and looks the same
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.prepend(renderer.domElement);
+
+const NIGHT = 0x0c1512;                         // dark background; the fog fades into the same color
+scene.background = new THREE.Color(NIGHT);
+scene.fog = new THREE.Fog(NIGHT, 4.2, 11);       // far things (the floor) melt into the dark
+scene.add(new THREE.HemisphereLight(0xffffff, 0x1e2a26, 0.3));
+const rim = new THREE.DirectionalLight(0x9fd8ff, 1.4);   // cool light from behind outlines the body
+rim.position.set(-2, 3, -3);
+scene.add(rim);
+const torch = new THREE.SpotLight(0xffffff, 0, 0, 0.045, 0.9, 0);   // cursor flashlight: small white circle, edge fades out (penumbra 1)
+scene.add(torch, torch.target);
+const torchAim = new THREE.Vector3(0, 1.2, 0.5);
+let torchOn = false;                             // the flashlight only shows while the mouse is over the 3D view
+const sun = new THREE.DirectionalLight(0xffffff, 0.6);   // kept low so the flashlight circle shows
+sun.position.set(2, 4, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);       // only a soft floor shadow, so a small map is enough
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.45 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Low mist drifting over the floor: a few big, very faint soft blobs
+const mistTex = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(200,225,215,1)"); r.addColorStop(1, "rgba(200,225,215,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+const mist = Array.from({ length: 14 }, (_, i) => {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: 0.12, depthWrite: false, fog: false }));
+  m.scale.set(2.6, 1.1, 1);
+  m.userData = { x: (Math.random() - 0.5) * 6, z: -2 + Math.random() * 3.5, speed: 0.04 + Math.random() * 0.05, phase: i };
+  scene.add(m);
+  return m;
+});
+
+const fx = new THREE.Group();          // everything a scenario adds (cells, roads, wound) goes here
+scene.add(fx);
+// =====================================================================
+// 3) SKIN (breathing + "going inside" reveal) + SKELETON
+// =====================================================================
+const WHITE = new THREE.Color(0xf8fafc), WARM = new THREE.Color(0xfca5a5);
+const skin = new THREE.MeshStandardMaterial({ color: WHITE.clone(), roughness: 0.45, transparent: true });
+const breath = { value: 0 };
+// Reveal: a bubble grows from the clicked spot. Inside it the skin turns see-through (skeleton shows),
+// with a glowing blue scan line at its edge.
+const reveal = { center: { value: new THREE.Vector3(0, 1.3, 0) }, radius: { value: 0 } };
+skin.onBeforeCompile = shader => {
+  shader.uniforms.uBreath = breath;
+  shader.uniforms.uRevealCenter = reveal.center;
+  shader.uniforms.uRevealRadius = reveal.radius;
+  shader.vertexShader = "uniform float uBreath;\nvarying vec3 vWorldPos;\n" +
+    shader.vertexShader.replace("#include <begin_vertex>", `
+    #include <begin_vertex>
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    float chest = smoothstep(0.95, 1.2, wp.y) * (1.0 - smoothstep(1.38, 1.5, wp.y)); // only the torso height
+    chest *= 1.0 - smoothstep(0.14, 0.2, abs(wp.x));                                // not the arms
+    transformed += normal * uBreath * chest;
+    vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+  shader.fragmentShader = "uniform vec3 uRevealCenter;\nuniform float uRevealRadius;\nvarying vec3 vWorldPos;\n" +
+    shader.fragmentShader.replace("#include <dithering_fragment>", `
+    #include <dithering_fragment>
+    float d = distance(vWorldPos, uRevealCenter);
+    float inside = 1.0 - smoothstep(uRevealRadius - 0.06, uRevealRadius, d);
+    float edge = smoothstep(uRevealRadius - 0.035, uRevealRadius, d) * (1.0 - smoothstep(uRevealRadius, uRevealRadius + 0.012, d));
+    gl_FragColor.a *= mix(1.0, 0.28, inside);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.22, 0.74, 0.97), edge * step(0.01, uRevealRadius));
+    gl_FragColor.a = max(gl_FragColor.a, edge * step(0.01, uRevealRadius));`);
+};
+const boneMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc4, roughness: 0.6 });
+
+let model = null, skeleton = null;
+const SKELETON_FIT = { height: 0.990, bottom: 0.008, back: -0.042 };   // skull top ends ~1 cm under the scalp
+const spots = {}, hitTargets = [];
+
+function fit(obj, height, bottom) {      // scale to a height, center it, stand it at "bottom"
+  scene.add(obj);
+  obj.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(obj);
+  obj.scale.multiplyScalar(height / (box.max.y - box.min.y));
+  obj.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(obj);
+  const c = box.getCenter(new THREE.Vector3());
+  obj.position.x -= c.x;
+  obj.position.z -= c.z;
+  obj.position.y += bottom - box.min.y;
+}
+
+// ----- MAKE THE SKELETON FIT INSIDE OUR BODY -----
+// The skeleton and the body come from different artists: the body leans a bit, its legs stand wider,
+// its arms hang differently. So we "slice" both into 5 cm layers (like a CT scan), see where the bones
+// stick out, and slide each group of bones (torso, legs, arms) back inside, layer by layer.
+const STEP = 0.05;                                         // slice thickness (5 cm)
+const groupOf = name => /leg_|foot_|metatarsal|(proximal|middle|distal)\d/.test(name) ? "leg"
+  : /arm_|hand_|metacarpal|index|little|middle|ring|thumb/.test(name) ? "arm" : "torso";
+const sideOf = name => /R$/.test(name) ? -1 : 1;           // bone names end in L or R
+
+function slicesOf(meshes, keep) {      // for every slice: the min/max x and z of the kept points
+  const S = [], v = new THREE.Vector3();
+  for (const o of meshes) {
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      if (!keep(v)) continue;
+      const k = Math.round(v.y / STEP), s = S[k] || (S[k] = { x0: 9, x1: -9, z0: 9, z1: -9 });
+      s.x0 = Math.min(s.x0, v.x); s.x1 = Math.max(s.x1, v.x);
+      s.z0 = Math.min(s.z0, v.z); s.z1 = Math.max(s.z1, v.z);
+    }
+  }
+  return S;
+}
+function fillAndSmooth(table, n) {     // fill empty slices from neighbours, then soften the steps
+  const known = table.map((t, k) => t ? k : -1).filter(k => k >= 0);
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    if (table[k]) { out[k] = table[k]; continue; }
+    const lo = known.filter(j => j < k).pop(), hi = known.find(j => j > k);
+    if (lo === undefined) out[k] = table[hi]; else if (hi === undefined) out[k] = table[lo];
+    else { const t = (k - lo) / (hi - lo); out[k] = table[lo].map((a, i) => a + (table[hi][i] - a) * t); }
+  }
+  return out.map((t, k) => t.map((a, i) => (out[Math.max(k - 1, 0)][i] + 2 * a + out[Math.min(k + 1, n - 1)][i]) / 4));
+}
+let SHIFT = null;                      // SHIFT[group][slice] = [sideways, forward] in meters
+function shiftAt(group, y) {           // blend between the two nearest slices
+  const T = SHIFT[group], f = Math.min(Math.max(y / STEP, 0), T.length - 1), k = Math.floor(f), t = f - k;
+  const a = T[k], b = T[Math.min(k + 1, T.length - 1)];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+function warpPoint(p, group, side) {   // move one point (world space) by its group's shift
+  const [dx, dz] = shiftAt(group, p.y);
+  p.x += dx * side; p.z += dz;
+  return p;
+}
+
+function fitSkeletonToBody() {
+  // 1) "bake" every bone into world space so we can move its points directly
+  skeleton.updateMatrixWorld(true);
+  const bones = [];
+  skeleton.traverse(o => { if (o.isMesh) bones.push(o); });
+  const baked = new THREE.Group();
+  for (const o of bones) {
+    o.geometry = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+    o.userData.group = groupOf(o.name); o.userData.side = sideOf(o.name);
+    baked.add(o);
+  }
+  scene.remove(skeleton);
+  skeleton = baked;
+  scene.add(skeleton);
+  skeleton.updateMatrixWorld(true);
+
+  // 2) slice the body and the bones (left half only; the right is a mirror)
+  model.updateMatrixWorld(true);
+  const skinMeshes = []; model.traverse(o => { if (o.isMesh) skinMeshes.push(o); });
+  const of = g => bones.filter(o => o.userData.group === g && o.userData.side === 1 || (g === "torso" && o.userData.group === "torso"));
+  const B = {
+    torso: slicesOf(skinMeshes, v => v.x >= 0 && v.x < 0.17 && v.y > 0.88),
+    leg:   slicesOf(skinMeshes, v => v.x > 0 && v.x < 0.25 && v.y < 0.82),
+    arm:   slicesOf(skinMeshes, v => v.y < 1.42 && (v.y > 0.9 ? v.x > 0.19 : v.x > 0.3))
+  };
+  const S = {
+    torso: slicesOf(of("torso"), v => v.x >= 0),
+    leg:   slicesOf(of("leg"), v => v.y < 0.82),
+    arm:   slicesOf(of("arm"), v => v.y < 1.42)
+  };
+
+  // 3) how far to move each slice
+  const n = Math.ceil(1.85 / STEP), raw = { torso: [], leg: [], arm: [] };
+  for (let k = 0; k < n; k++) {
+    const b = B.torso[k], s = S.torso[k];
+    if (b && s) raw.torso[k] = [0, Math.min(b.z0 + 0.015 - s.z0,     // back of the bones 1.5 cm inside the back
+                                             b.z1 - 0.01 - s.z1)];   // front of the bones 1 cm inside the front
+    for (const g of ["leg", "arm"]) {                                // limbs: put the bone in the middle of the limb
+      const bl = B[g][k], sl = S[g][k];
+      if (bl && sl) raw[g][k] = [(bl.x0 + bl.x1 - sl.x0 - sl.x1) / 2, (bl.z0 + bl.z1 - sl.z0 - sl.z1) / 2];
+    }
+  }
+  SHIFT = { torso: fillAndSmooth(raw.torso, n) };
+  // where a limb joins the torso (hip, shoulder), it must move like the torso so joints stay together
+  raw.leg = raw.leg.map((t, k) => k * STEP > 0.8 ? undefined : t);
+  for (let k = Math.round(0.9 / STEP); k < n; k++) raw.leg[k] = SHIFT.torso[k];
+  raw.arm = raw.arm.map((t, k) => k * STEP > 1.4 ? undefined : t);
+  for (let k = Math.round(1.45 / STEP); k < n; k++) raw.arm[k] = SHIFT.torso[k];
+  SHIFT.leg = fillAndSmooth(raw.leg, n);
+  SHIFT.arm = fillAndSmooth(raw.arm, n);
+
+  // 4) move every bone point
+  const v = new THREE.Vector3();
+  for (const o of bones) {
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      warpPoint(v.fromBufferAttribute(p, i), o.userData.group, o.userData.side);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    p.needsUpdate = true;
+    o.geometry.computeVertexNormals();
+    o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
+  }
+}
+
+// The brain comes from a different (bigger) skull, so size it to fit inside OUR skull
+function fitBrain() {
+  const skull = skeleton.children.find(o => o.name.includes("skull"));
+  // see-through skull, so you can watch the brain inside it
+  skull.material = new THREE.MeshStandardMaterial({ color: 0xe7dcc4, roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false });
+  skull.renderOrder = 2;
+  const top = new THREE.Box3().setFromObject(skull).max.y;
+  const v = new THREE.Vector3(), cran = new THREE.Box3();          // the upper skull = the brain's "box"
+  const p = skull.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y > top - 0.11) cran.expandByPoint(v); }
+  const brainBox = new THREE.Box3().setFromObject(organParts.brain);
+  const inner = cran.getSize(V(0, 0, 0)).subScalar(0.02);          // skull bone is about 1 cm thick
+  const size = brainBox.getSize(V(0, 0, 0));
+  const s = Math.min(inner.x / size.x, inner.z / size.z);
+  const from = brainBox.getCenter(V(0, 0, 0)).setY(brainBox.max.y);  // brain top-middle ...
+  const to = cran.getCenter(V(0, 0, 0)).setY(top - 0.01);            // ... goes under the skull top
+  const M = new THREE.Matrix4().makeTranslation(to.x, to.y, to.z)
+    .multiply(new THREE.Matrix4().makeScale(s, s, s))
+    .multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z));
+  for (const obj of [organParts.brain, organParts.hypothalamus]) {  // the hypothalamus moves with the brain
+    obj.updateMatrixWorld(true);
+    obj.parent.matrixWorld.clone().invert().multiply(M).multiply(obj.matrixWorld)
+      .decompose(obj.position, obj.quaternion, obj.scale);
+    obj.updateMatrixWorld(true);
+  }
+}
+
+// Organs/arteries were lined up with the ORIGINAL skeleton, so they get the same move
+function arteryGroup(name) {           // leg arteries follow the legs; arm arteries are handled by fixArms
+  const s = name.toLowerCase().replace(/[^a-z]/g, "");      // "External iliac artery.l" -> "externaliliacarteryl"
+  if (/femoral|externaliliac/.test(s)) return "leg";
+  if (/axillary|brachial|radial|ulnar/.test(s)) return null;
+  return "torso";
+}
+function warpOrgans() {
+  const v = new THREE.Vector3();
+  organs.updateMatrixWorld(true);
+  organs.traverse(o => {
+    if (!o.isMesh) return;
+    const group = arteryGroup(o.name);
+    if (!group) return;
+    const side = /l$/i.test(o.name.replace(/[^a-z]/gi, "")) && group === "leg" ? 1 : group === "leg" ? -1 : 1;
+    const toLocal = o.matrixWorld.clone().invert(), p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      warpPoint(v, group, side).applyMatrix4(toLocal);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    p.needsUpdate = true;
+    o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
+  });
+  for (const [name, pts] of Object.entries(ART)) {
+    const group = arteryGroup(name);
+    if (group) pts.forEach(p => warpPoint(p, group, name.endsWith(".r") ? -1 : 1));
+  }
+}
+
+// ----- REAL ORGANS (Z-Anatomy, CC BY-SA 4.0, see CREDITS.md) -----
+// Only organs used by a scenario: heart, liver, stomach, brain (+ hypothalamus), main arteries.
+// They come in Z-Anatomy's own size/position, so we scale + move them to sit in OUR skeleton.
+// (Z-Anatomy skeleton: 1.696 tall, bottom 0.0092, center z 0.01225 — measured in Blender)
+const ORGAN_SCALE = (1.8 * SKELETON_FIT.height) / 1.6963;
+const ORGAN_OFFSET = V(0, SKELETON_FIT.bottom - ORGAN_SCALE * 0.0092, SKELETON_FIT.back - ORGAN_SCALE * 0.01225);
+const toWorld = raw => V(...raw).multiplyScalar(ORGAN_SCALE).add(ORGAN_OFFSET);
+const organs = new THREE.Group();
+organs.scale.setScalar(ORGAN_SCALE);
+organs.position.copy(ORGAN_OFFSET);
+organs.visible = false;
+scene.add(organs);
+const ORGAN_LOOK = {   // color, and see-through amount for each organ
+  heart:        { color: 0xb91c1c, opacity: 1 },
+  liver:        { color: 0x9a3412, opacity: 1 },
+  stomach:      { color: 0xe8a2a2, opacity: 1 },
+  brain:        { color: 0xf1c4c4, opacity: 0.35 },   // see-through so the hypothalamus shows inside
+  hypothalamus: { color: 0xf59e0b, opacity: 1, glow: true },
+  arteries:     { color: 0xdc2626, opacity: 0.9 }
+};
+const organParts = {};        // the loaded organ objects
+let ART = {};                 // artery center lines (from arteries.json)
+let heartPivot = null, heartStopped = false;
+
+function organCenter(obj) {   // middle of an organ in the world
+  obj.updateMatrixWorld(true);
+  return new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
+}
+
+// Load everything, then place the spots on the real organs
+const loader = new GLTFLoader();
+const organNames = Object.keys(ORGAN_LOOK);
+Promise.all([
+  loader.loadAsync("models/body_male.glb"),
+  loader.loadAsync("models/skeleton.glb"),
+  ...organNames.map(n => loader.loadAsync(`models/organs/${n}.glb`)),
+  fetch("models/organs/arteries.json").then(r => r.json())
+]).then(([b, s, ...rest]) => {
+  // artery center lines -> world positions (Vector3)
+  ART = Object.fromEntries(Object.entries(rest.pop()).map(([name, pts]) => [name, pts.map(toWorld)]));
+  model = b.scene;
+  model.traverse(o => { if (o.isMesh) { o.material = skin; o.castShadow = true; } });
+  fit(model, 1.8, 0);
+  skeleton = s.scene;
+  skeleton.traverse(o => { if (o.isMesh) o.material = boneMat; });
+  fit(skeleton, 1.8 * SKELETON_FIT.height, SKELETON_FIT.bottom);
+  skeleton.position.z += SKELETON_FIT.back;
+  fitSkeletonToBody();                 // slide bones so they sit inside the skin everywhere
+  skeleton.visible = false;
+
+  organNames.forEach((name, i) => {
+    const look = ORGAN_LOOK[name], obj = rest[i].scene;
+    const mat = new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.5,
+      transparent: look.opacity < 1, opacity: look.opacity, depthWrite: look.opacity === 1,
+      emissive: look.glow ? look.color : 0x000000, emissiveIntensity: look.glow ? 0.8 : 0 });
+    obj.traverse(o => { if (o.isMesh) o.material = mat; });
+    organParts[name] = obj;
+    organs.add(obj);
+  });
+  warpOrgans();                       // organs follow the skeleton's move
+  fitBrain();                          // brain sized to sit inside the skull
+  fixArms();
+  // Heart beats around its own middle: put it inside a "pivot" group placed at its center
+  const hb = new THREE.Box3().setFromObject(organParts.heart).getCenter(new THREE.Vector3());
+  const local = organs.worldToLocal(hb.clone());
+  heartPivot = new THREE.Group();
+  heartPivot.position.copy(local);
+  organParts.heart.position.sub(local);
+  heartPivot.add(organParts.heart);
+  organs.add(heartPivot);
+  organs.updateMatrixWorld(true);   // refresh positions after the move (else the heart reads as 0,0,0 = the floor)
+
+  // Spots move onto the real organs
+  PLACES.heart.pos = organCenter(organParts.heart).add(V(0, 0, 0.03));
+  PLACES.liver.pos = organCenter(organParts.liver).add(V(0, 0, 0.03));
+  PLACES.brain.pos = organCenter(organParts.hypothalamus);
+  for (const key of Object.keys(PLACES)) spots[key] = makeSpot(key);
+  $("loading").remove();
+  openFromLink();                      // a link like .../#bullwhip starts that scenario
+}).catch(e => {                        // e.g. opened as a file instead of through the server
+  console.error(e);
+  $("loading").textContent = T().ui.loadError;
+});
+
+// Z-Anatomy's arms hang straight down, OUR body's arms are angled out.
+// So we swing each arm artery to follow our arm: shoulder -> elbow -> wrist.
+function segmentMatrix(a, b, a2, b2) {   // a matrix that moves line a-b onto line a2-b2
+  const d = b.clone().sub(a), d2 = b2.clone().sub(a2);
+  const turn = new THREE.Quaternion().setFromUnitVectors(d.clone().normalize(), d2.clone().normalize());
+  const size = d2.length() / d.length();
+  return new THREE.Matrix4().makeTranslation(a2.x, a2.y, a2.z)
+    .multiply(new THREE.Matrix4().makeRotationFromQuaternion(turn))
+    .multiply(new THREE.Matrix4().makeScale(size, size, size))
+    .multiply(new THREE.Matrix4().makeTranslation(-a.x, -a.y, -a.z));
+}
+function fixArms() {
+  const simple = s => s.toLowerCase().replace(/[^a-z]/g, "");      // "Brachial artery.l" -> "brachialarteryl"
+  for (const side of ["l", "r"]) {
+    const B = side === "l" ? "Left" : "Right";
+    const shoulder = V(...LANDMARKS[B + "Arm"]), elbow = V(...LANDMARKS[B + "ForeArm"]), wrist = V(...LANDMARKS[B + "Hand"]);
+    const ends = n => [ART[n][0].clone(), ART[n][ART[n].length - 1].clone()];
+    const [ax0, ax1] = ends(`Axillary artery.${side}`), [br0, br1] = ends(`Brachial artery.${side}`), [ra0, ra1] = ends(`Radial artery.${side}`);
+    // the subclavian (torso) already moved: start the axillary where the subclavian now ends
+    const sub = ART[`${B} subclavian artery`];
+    const joinPoint = sub.reduce((a, b) => b.distanceTo(ax0) < a.distanceTo(ax0) ? b : a).clone();
+    const moves = {
+      [`Axillary artery.${side}`]: segmentMatrix(ax0, ax1, joinPoint, shoulder),
+      [`Brachial artery.${side}`]: segmentMatrix(br0, br1, shoulder, elbow),
+      [`Radial artery.${side}`]:   segmentMatrix(ra0, ra1, elbow, wrist)
+    };
+    moves[`Ulnar artery.${side}`] = moves[`Radial artery.${side}`];   // ulnar runs beside the radial
+    for (const [name, M] of Object.entries(moves)) {
+      ART[name]?.forEach(p => p.applyMatrix4(M));                     // the travel line
+      organParts.arteries.traverse(o => {                              // the visible 3D artery
+        if (!o.isMesh || !simple(o.name).endsWith(simple(name))) return;
+        const local = o.parent.matrixWorld.clone().invert().multiply(M).multiply(o.matrixWorld);
+        local.decompose(o.position, o.quaternion, o.scale);
+        o.updateMatrixWorld(true);
+      });
+    }
+  }
+}
+
+// Build a road that follows REAL arteries.
+// items = a list of points (Vector3) and artery names, in travel order.
+function arteryRoad(items) {
+  const rep = it => typeof it === "string" ? ART[it].reduce((a, b) => a.add(b), V(0, 0, 0)).divideScalar(ART[it].length) : it;
+  const pts = [];
+  items.forEach((it, i) => {
+    if (typeof it !== "string") { pts.push(it.clone()); return; }
+    let c = ART[it].map(p => p.clone());
+    const next = items[i + 1], prev = items[i - 1];
+    if (next !== undefined && c[0].distanceTo(rep(next)) < c[c.length - 1].distanceTo(rep(next))) c.reverse();
+    else if (next === undefined && prev !== undefined && c[c.length - 1].distanceTo(rep(prev)) < c[0].distanceTo(rep(prev))) c.reverse();
+    // cut the artery where it passes closest to a point before/after it (no zig-zags)
+    const nearest = p => c.reduce((best, q, k) => q.distanceTo(p) < c[best].distanceTo(p) ? k : best, 0);
+    if (prev !== undefined && typeof prev !== "string") c = c.slice(nearest(prev));
+    if (next !== undefined && typeof next !== "string") c = c.slice(0, nearest(next) + 1);
+    pts.push(...c);
+  });
+  const clean = pts.filter((p, k) => k === 0 || p.distanceTo(pts[k - 1]) > 0.006);   // drop doubled points
+  return curveOf(clean);
+}
+
+let xrayManual = false;
+let mode = "home";                       // "home", "part" (zoomed on a spot) or "scenario"
+function revealFrom(pos) { if (reveal.radius.value < 0.05) reveal.center.value.copy(pos); }
+$("xray").addEventListener("click", () => {
+  xrayManual = !xrayManual;
+  if (xrayManual) revealFrom(partPosition(PLACES.heart));
+  refreshButtons();
+});
+
+// =====================================================================
+// 4) SPOTS + BALLS
+// =====================================================================
+const ballShapes = {};                   // one shared sphere per size (hundreds of balls, only a few shapes in memory)
+function ball(r, color, opacity = 1) {   // always drawn on top, so you see things "inside" the body
+  const m = new THREE.Mesh(ballShapes[r] ||= new THREE.SphereGeometry(r, 16, 12),
+    new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false }));
+  m.renderOrder = 10;
+  return m;
+}
+function makeSpot(key) {
+  const spot = new THREE.Group();
+  const core = ball(0.018, COLORS.spot), ring = ball(0.03, COLORS.spot, 0.4);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6),
+    new THREE.MeshBasicMaterial({ opacity: 0, transparent: true, depthWrite: false }));
+  hit.userData.part = key;
+  spot.add(core, ring, hit);
+  spot.userData = { core, ring };
+  spot.position.copy(partPosition(PLACES[key]));
+  scene.add(spot);
+  hitTargets.push(hit);
+  return spot;
+}
+function showSpots(show) { for (const k in spots) spots[k].visible = show; }
+function resetSpots() {
+  for (const k in spots) { spots[k].userData.core.material.color.set(COLORS.spot); spots[k].userData.ring.visible = true; }
+}
+
+// =====================================================================
+// 5) RIGHT BOX: body on top, black line, supply chain + problem below
+// =====================================================================
+function showInfo(key) {
+  const ui = T().ui;
+  if (!key) {
+    $("card").innerHTML = `<div class="label">${ui.homeLabel}</div><h2>${ui.homeTitle}</h2><p>${ui.homeText}</p>` +
+      `<hr><div class="label">${ui.keyTitle}</div><ul class="key">` +   // the map key: every part and its SCM job
+      KEY_ORDER.map(k => `<li data-part="${k}" tabindex="0"><b>${T().parts[k].name}</b><i>${T().parts[k].role}</i><span>${T().parts[k].key}</span></li>`).join("") + `</ul>`;
+    return;
+  }
+  const p = T().parts[key];
+  $("card").innerHTML = `
+    <div class="label">${ui.inBody}</div>
+    <h2>${p.name}</h2><p>${p.body}</p>
+    <hr>
+    <div class="label">${ui.inScm}</div>
+    <h2>${p.role}</h2><p>${p.roleText}</p>
+    ${playing === "normal" ? "" : `<div class="problem"><b>${ui.problem}: ${p.problem}.</b> ${p.problemText}</div>`}`;   // the healthy run has no problem
+  const c = T().scenarios[p.scenario].case;     // small FAQ: a real company that had this problem
+  if (c && playing !== "normal") $("card").insertAdjacentHTML("beforeend", `<details class="case"><summary>${ui.caseQ}</summary>
+    <p><b>${c.company}</b><br>${c.text}</p><a href="${c.url}" target="_blank" rel="noopener">${ui.readMore}</a></details>`);
+  if (resultOn && playing) {
+    if ($("quiz").hidden) $("card").insertAdjacentHTML("beforeend", `<button class="fix" id="quizOpen">${T().scenarios[playing].fixes ? ui.tryFix : ui.lesson}</button>`);
+    else $("quiz").innerHTML = resultHTML();     // e.g. after a language switch
+  }
+}
+let selected = null, hovered = null, keyHover = null;   // keyHover = part pointed at in the map key
+const KEY_ORDER = ["brain", "marrow", "vessels", "heart", "liver", "fat", "wound"];   // plan → make → move → store → deliver
+
+// =====================================================================
+// 6) LIVE KPI PANEL (bottom, above the player). Each scenario picks which numbers to show.
+// =====================================================================
+const SCENARIO_KPIS = {
+  normal:   { needed: 8, orders: 0, shipped: 0, fill: 0, excess: 0, lead: null },
+  bullwhip: { needed: 8, orders: 0, shipped: 0, fill: 0, excess: 0, lead: null },
+  stockout: { needed: 8, orders: 0, shipped: 0, fill: 0, excess: 0, lead: null },
+  clot:     { needed: 8, shipped: 0, transit: 0, fill: 0, lead: null },
+  safety:   { stock: 30, brainFill: 100, hours: 0 },
+  excess:   { capacity: 40, overflow: 0, holding: 0 },
+  hubfail:  { flow: 0, served: 0, network: true },
+  fever:    { target: 37, actual: 37, planErr: 0, energy: 100 }
+};
+// How each number is written
+const U = () => T().units;
+const KPI_FORMAT = {
+  needed: v => v, orders: v => v, shipped: v => v, excess: v => v, transit: v => v, overflow: v => v,
+  fill: v => `${Math.round(v)}%`, stock: v => `${Math.round(v)}%`, brainFill: v => `${Math.round(v)}%`,
+  capacity: v => `${Math.round(v)}%`, energy: v => `${Math.round(v)}%`,
+  lead: v => v == null ? "–" : `${v.toFixed(1)} ${U().s}`,
+  hours: v => `${v} ${U().h}`, holding: v => `${v} ${U().pts}`,
+  flow: v => v, served: v => `${v}/5`, network: v => v ? U().online : U().down,
+  target: v => `${v.toFixed(1)}°C`, actual: v => `${v.toFixed(1)}°C`,
+  planErr: v => `${v > 0 ? "+" : ""}${v.toFixed(1)}°C`
+};
+// Green / yellow / red rules for each number
+const KPI_STATUS = {
+  orders: v => v > 1 ? "warn" : "",
+  fill: v => v >= 95 ? "good" : v >= 50 ? "warn" : "bad",
+  excess: v => v > 0 ? "bad" : "good",
+  transit: v => v > 0 ? "bad" : "",
+  stock: v => v >= 40 ? "good" : v >= 20 ? "warn" : "bad",
+  brainFill: v => v >= 95 ? "good" : "bad",
+  capacity: v => v >= 95 ? "bad" : v >= 75 ? "warn" : "good",
+  overflow: v => v > 0 ? "bad" : "good",
+  holding: v => v > 0 ? "bad" : "good",
+  flow: v => v > 0 ? "good" : "bad",
+  served: v => v === 5 ? "good" : "bad",
+  network: v => v ? "good" : "bad",
+  actual: v => v > 38.5 ? "bad" : v > 37.5 ? "warn" : "good",
+  planErr: v => Math.abs(v) > 0.5 ? "bad" : "good",
+  energy: v => v > 115 ? "bad" : "good"
+};
+let kpi = {};                            // current numbers
+function kpiStart(key) {
+  kpi = { ...SCENARIO_KPIS[key] };
+  $("kpiTiles").style.setProperty("--n", Object.keys(kpi).length);   // one column per number
+  $("kpiTiles").innerHTML = Object.keys(kpi).map(id =>
+    `<div class="kpi" id="kpi-${id}"><div class="v"></div><div class="n"></div></div>`).join("");
+  Object.keys(kpi).forEach(id => drawKpi(id, false));
+  $("kpis").style.display = "block";
+  layout();                                      // make room for the numbers bar
+}
+function drawKpi(id, bump = true) {
+  const el = $("kpi-" + id);
+  if (!el) return;
+  el.querySelector(".v").textContent = KPI_FORMAT[id](kpi[id]);
+  el.querySelector(".n").textContent = T().kpis[id];
+  el.className = "kpi " + (KPI_STATUS[id] ? KPI_STATUS[id](kpi[id]) : "");
+  if (bump) { void el.offsetWidth; el.classList.add("bump"); }   // small "pop" when it changes
+}
+function kpiSet(id, value) { if (!(id in kpi)) return; kpi[id] = value; drawKpi(id); }
+function kpiAdd(id, d = 1) { if (id in kpi) kpiSet(id, kpi[id] + d); }
+function kpiHide() { $("kpis").style.display = "none"; kpi = {}; layout(); }
+
+// =====================================================================
+// 7) CAMERA FLIGHT
+// =====================================================================
+const look = HOME.look.clone();
+let flight = null;
+function flyTo(pos, target, ms = 1300) {
+  flight = { fromPos: camera.position.clone(), toPos: pos.clone(), fromLook: look.clone(),
+             toLook: target.clone(), start: performance.now(), ms };
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// Click a spot: zoom in, open its scenario tab, show the "Start" box in the middle
+function zoomToPart(key) {
+  stopTour();
+  stopScenario();
+  mode = "part";
+  selected = key;
+  showInfo(key);
+  const spot = partPosition(PLACES[key]);
+  revealFrom(spot);
+  flyTo(spot.clone().add(new THREE.Vector3(...PLACES[key].cam).multiplyScalar(1.6)), spot, 1600);
+  for (const k in spots) spots[k].visible = (k === key);
+  $("back").style.display = "block";
+  const sKey = T().parts[key].scenario;
+  document.querySelector(`.scenario[data-key="${sKey}"]`).classList.add("open");
+  $("startBtn").onclick = () => playScenario(sKey);
+  $("start").dataset.key = sKey;
+  $("start").style.display = "block";
+  refreshStartBox();
+}
+function refreshStartBox() {
+  const k = $("start").dataset.key;
+  if (k) $("startTitle").textContent = T().scenarios[k].title;
+}
+
+function goHome() {
+  stopTour();
+  stopScenario();
+  runOpts = {};
+  history.replaceState(null, "", location.pathname + location.search);
+  mode = "home";
+  selected = null;
+  showInfo(null);
+  flyTo(HOME.pos, HOME.look);
+  showSpots(true);
+  $("back").style.display = "none";
+}
+
+// =====================================================================
+// 8) MOUSE: hover = show info, click = zoom
+// =====================================================================
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function spotUnderMouse(e) {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(hitTargets).find(h => h.object.parent.visible);
+  return hit ? hit.object.userData.part : null;
+}
+renderer.domElement.addEventListener("pointermove", e => {
+  ray.setFromCamera(mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.45), torchAim);   // a point just in front of the body
+  if (e.pointerType === "mouse") torchOn = true;  // no flashlight on touch screens
+  const key = spotUnderMouse(e);
+  renderer.domElement.style.cursor = key ? "pointer" : "default";
+  if (key !== hovered) { hovered = key; showInfo(key || selected); }   // the part's name label is drawn in the frame loop
+});
+renderer.domElement.addEventListener("pointerleave", () => { torchOn = false; if (hovered) { hovered = null; showInfo(selected); } });
+renderer.domElement.addEventListener("click", e => { const key = spotUnderMouse(e); if (key) zoomToPart(key); });
+$("back").addEventListener("click", goHome);
+
+// =====================================================================
+// 9) ANIMATION ENGINE (it has its own clock, so it can pause and change speed)
+// =====================================================================
+let movers = [], timers = [];
+const SLOW = 1.8;                                // base pace: 1 = original, bigger = slower
+let simNow = 0, paused = false, speed = 1;       // simNow = scenario clock in ms (stops while paused)
+function travel(obj, curve, from, to, ms) {      // move a ball along a curve; you can "await" it
+  return new Promise(done => movers.push({ obj, curve, from, to, ms: ms * SLOW, start: simNow, done }));
+}
+const sleep = ms => new Promise(r => timers.push({ at: simNow + ms * SLOW, r }));
+const simSeconds = since => (simNow - since) / 1000 / SLOW;   // so pace/speed never change the KPI numbers
+
+// Steps: shown as a checklist inside the open scenario tab (current step highlighted)
+let captionStep = null;
+function caption(stepName) {
+  captionStep = stepName;
+  markSteps();
+  if (stepName === "done") finishScenario();
+}
+function markSteps() {
+  const tab = document.querySelector(`.scenario[data-key="${playing}"]`);
+  if (!tab || !captionStep) return;
+  const now = Object.keys(T().scenarios[playing].steps).indexOf(captionStep);
+  tab.querySelectorAll(".steps li").forEach((li, i) => li.className = i < now ? "past" : i === now ? "now" : "");
+}
+
+const curveOf = points => new THREE.CatmullRomCurve3(points);
+function drawRoad(curve, color, opacity = 0.45) {
+  const road = new THREE.Mesh(new THREE.TubeGeometry(curve, 100, 0.005, 8),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false }));
+  road.renderOrder = 5;
+  fx.add(road);
+  return road;
+}
+async function flow(curve, count, gap, color, id, onArrive = () => {}, ms = 1800) {
+  const trips = [];
+  for (let i = 0; i < count; i++) {
+    if (id !== runId) return;
+    const b = ball(0.011, color);
+    fx.add(b);
+    trips.push(travel(b, curve, 0, 1, ms + Math.random() * 400).then(() => { fx.remove(b); if (id === runId) onArrive(); }));
+    await sleep(gap);
+  }
+  await Promise.all(trips);
+}
+function stockBall(pos, color, size) {
+  const b = ball(0.03, color, 0.5);
+  b.position.copy(pos);
+  b.scale.setScalar(size);
+  fx.add(b);
+  return b;
+}
+function detourAround(curve, a, b) {             // the same road, but bulging sideways between a and b (0..1)
+  const pts = [];
+  for (let i = 0; i <= 80; i++) {
+    const u = i / 80, p = curve.getPointAt(u);
+    if (u > a && u < b) p.z += 0.03 * Math.sin(Math.PI * (u - a) / (b - a));
+    pts.push(p);
+  }
+  return curveOf(pts);
+}
+// Real artery routes from the heart: [to the head, left arm, right arm, left leg, right leg]
+function limbArteries() {
+  return [
+    ["Ascending aorta", "Left common carotid artery", partPosition(PLACES.brain)],
+    ["Ascending aorta", "Left subclavian artery", "Axillary artery.l", "Brachial artery.l", "Radial artery.l"],
+    ["Ascending aorta", "Brachiocephalic trunk", "Right subclavian artery", "Axillary artery.r", "Brachial artery.r", "Radial artery.r"],
+    ["Thoracic aorta", "Abdominal aorta", "Common iliac artery.l", "External iliac artery.l", "Femoral artery.l"],
+    ["Thoracic aorta", "Abdominal aorta", "Common iliac artery.r", "External iliac artery.r", "Femoral artery.r"]
+  ];
+}
+const gutPosition = () => organCenter(organParts.stomach);
+
+// ----- Camera: fit everything a scenario uses between the side boxes (not too far, not too close) -----
+function frame(points, view, ms = 1600) {
+  const dir = view.pos.clone().sub(view.look).normalize();          // keep the view's angle
+  const center = new THREE.Box3().setFromPoints(points).getCenter(V(0, 0, 0));
+  const right = V(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right);
+  const tanY = Math.tan(THREE.MathUtils.degToRad(35 / 2)) * FREE.h, tanX = Math.tan(THREE.MathUtils.degToRad(35 / 2)) * camera.aspect * FREE.w;
+  let d = 1.1;                                                      // never closer than 1.1 m
+  for (const p of points) {
+    const o = p.clone().sub(center);
+    d = Math.max(d, o.dot(dir) + Math.abs(o.dot(right)) / tanX, o.dot(dir) + Math.abs(o.dot(up)) / tanY);
+  }
+  flyTo(center.clone().addScaledVector(dir, d * 1.1), center, ms);  // +10% breathing room
+}
+
+// ----- SCM labels that float next to body parts -----
+let tags = [];
+function showTags(list) {                        // list = [[position, tag name], ...]
+  $("tags").innerHTML = "";
+  tags = list.map(([pos, name]) => {
+    const el = document.createElement("div");
+    el.className = "tag";
+    el.dataset.name = name;
+    el.textContent = T().ui.tags[name];
+    $("tags").appendChild(el);
+    return { el, pos };
+  });
+}
+
+// ----- EVENT EFFECT: big banner + shockwave at the spot + a short slow-motion, so nobody misses the moment -----
+let pulses = [], slowUntil = 0;
+function alertAt(name, pos, kind = "bad", n = "") {
+  const el = $("alert");
+  el.textContent = T().scenarios[playing].alerts[name].replace("{n}", n);
+  el.className = kind;
+  void el.offsetWidth;                           // restart the pop animation
+  el.classList.add("show");
+  if (pos) for (let i = 0; i < 3; i++) {         // 3 rings, one after another
+    const ring = ball(0.03, kind === "good" ? 0x16a34a : kind === "warn" ? 0xd97706 : 0xdc2626, 0.6);
+    ring.position.copy(pos);
+    ring.userData.pulse = true;
+    fx.add(ring);
+    pulses.push({ mesh: ring, start: performance.now() + i * 250, ms: 1100 });
+  }
+  if (kind !== "good") slowUntil = performance.now() + 1400;   // slow motion for the bad moments
+}
+function hideAlert() { $("alert").className = ""; }
+function heartColor(hex) { organParts.heart?.traverse(o => { if (o.isMesh) o.material.color.set(hex); }); }
+
+// ----- Narration (off): to add voice later, put audio/en/bullwhip.mp3 (and audio/ar/...) in the folder and set VOICE = true -----
+const VOICE = false;
+let voice = null;
+function playVoice(key) {
+  if (!VOICE) return;
+  voice = new Audio(`audio/${lang}/${key}.mp3`);
+  voice.playbackRate = speed;
+  voice.play().catch(() => { voice = null; });
+}
+const voiceEnded = () => voice && !voice.ended ? new Promise(r => voice.addEventListener("ended", r, { once: true })) : Promise.resolve();
+
+// =====================================================================
+// 10) SCENARIOS
+// =====================================================================
+let runId = 0, playing = null, warmTarget = 0, warm = 0;
+let runOpts = {};                                // { fix: "share" } or { amp: 3 } when testing a change
+const lastRun = {};                              // numbers from the last plain run of each scenario
+let resultOn = false;
+
+// What a healthy chain shows, for the before/after table
+const BASELINE = {
+  bullwhip: { orders: 1, shipped: 8, fill: 100, excess: 0 },
+  stockout: { orders: 1, shipped: 8, fill: 100, excess: 0 },
+  clot:     { shipped: 8, transit: 0, fill: 100 },
+  hubfail:  { served: 5, network: true },
+  fever:    { target: 37, actual: 37, planErr: 0, energy: 100 },
+  excess:   { capacity: 70, overflow: 0, holding: 0 }
+};
+const isTest = () => !!(runOpts.fix || runOpts.amp);
+
+function stopScenario() {
+  runId++;
+  playing = null;
+  captionStep = null;
+  resultOn = false;
+  $("quiz").hidden = true;
+  fx.traverse(o => {                             // free the GPU memory of roads and ball colors
+    if (o.material) o.material.dispose();
+    if (o.geometry && !Object.values(ballShapes).includes(o.geometry)) o.geometry.dispose();
+  });
+  fx.clear();
+  movers = [];
+  timers = [];
+  pulses = [];
+  slowUntil = 0;
+  hideAlert();
+  warmTarget = 0;
+  heartStopped = false;
+  heartColor(ORGAN_LOOK.heart.color);
+  resetSpots();
+  kpiHide();
+  showTags([]);
+  if (voice) { voice.pause(); voice = null; }
+  $("player").style.display = "none";
+  $("start").style.display = "none";
+  $("start").dataset.key = "";
+  document.querySelectorAll(".scenario").forEach(s => s.classList.remove("open"));
+}
+
+async function playScenario(key, opts = {}) {
+  if (!opts.tour) stopTour();
+  stopScenario();
+  mode = "scenario";
+  playing = key;
+  runOpts = opts;
+  const id = runId, focus = T().scenarios[key].focus;
+  selected = focus;
+  buildTabs();
+  showInfo(focus);
+  showSpots(false);
+  revealFrom(partPosition(PLACES[focus]));
+  $("back").style.display = "block";
+  $("player").style.display = "flex";
+  setPaused(false);
+  history.replaceState(null, "", location.pathname + location.search + "#" + (touring ? "tour" : key));
+  kpiStart(key);
+  if (!isTest()) playVoice(key);
+  const run = { normal: playSupply, bullwhip: playSupply, stockout: playSupply, clot: playSupply,
+                safety: playSafety, excess: playExcess, hubfail: playHubFail, fever: playFever }[key];
+  run(id, key, opts.fix);
+}
+
+// End of a run: remember the numbers, show the lesson + before/after + fixes in the right card
+function finishScenario() {
+  const numbers = {};
+  for (const k in kpi) if (!k.startsWith("_")) numbers[k] = kpi[k];
+  if (isTest()) runOpts.result = numbers; else lastRun[playing] = numbers;
+  resultOn = true;
+  $("quiz").innerHTML = resultHTML();
+  $("quiz").hidden = false;
+  showInfo(selected);
+  if (doneWaiter) { doneWaiter(); doneWaiter = null; }
+}
+function resultHTML() {
+  const ui = T().ui, S = T().scenarios[playing], key = playing;
+  let h = `<button id="quizClose" aria-label="Close">×</button><div class="label">${S.title}</div><h3>${S.fixes ? S.question || ui.tryFix : ui.lesson}</h3>`;
+  if (runOpts.fix) {
+    const f = S.fixes[runOpts.fix];
+    const said = { great: ui.verdictGreat, good: ui.verdictGood, bad: ui.verdictBad }[f.grade];
+    h += `<div class="verdict ${f.grade}"><b>${said}</b> ${f.result}</div>`;
+  }
+  if (S.fixes) h += Object.entries(S.fixes).map(([id, f]) =>
+    `<button class="fix${runOpts.fix === id ? " on " + f.grade : ""}" data-fix="${id}">${f.label}<small>${f.body}</small></button>`).join("");
+  h += S.fixes ? `<hr><div class="label">${ui.lesson}</div><p>${S.lesson}</p>` : `<p>${S.lesson}</p>`;
+  const cols = [];                               // before / after table
+  if (BASELINE[key]) cols.push([ui.healthy, BASELINE[key]]);
+  if (lastRun[key]) cols.push([BASELINE[key] ? ui.thisRun : ui.healthy, lastRun[key]]);   // safety's plain run IS the healthy one
+  if (runOpts.result) cols.push([runOpts.amp ? ui.whatIfCol.replace("{n}", runOpts.amp) : ui.withFix, runOpts.result]);
+  if (cols.length > 1) {
+    const ids = [...new Set(cols.flatMap(c => Object.keys(c[1])))].filter(id => !["needed", "hours"].includes(id));
+    const cell = (id, v) => v === undefined ? "<td>–</td>" : `<td class="${KPI_STATUS[id] ? KPI_STATUS[id](v) : ""}">${KPI_FORMAT[id](v)}</td>`;
+    h += `<table class="cmp"><tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr>` +
+      ids.map(id => `<tr><td>${T().kpis[id]}</td>${cols.map(c => cell(id, c[1][id])).join("")}</tr>`).join("") + `</table>`;
+  }
+  if (key === "bullwhip") {                      // what-if sample: drag the amplification, it replays
+    const a = runOpts.amp || 5;
+    h += `<hr><div class="label">${ui.whatIf}</div><label class="whatif">${ui.amp}: <b id="ampVal">×${a}</b>
+          <input id="amp" type="range" min="1" max="8" value="${a}"></label><p style="font-size:12px">${ui.ampHint}</p>`;
+  }
+  return h;
+}
+$("card").addEventListener("pointerover", e => { keyHover = e.target.closest(".key li")?.dataset.part || null; });
+$("card").addEventListener("pointerleave", () => { keyHover = null; });
+$("card").addEventListener("keydown", e => { const li = e.target.closest(".key li"); if (li && e.key === "Enter") zoomToPart(li.dataset.part); });
+$("card").addEventListener("click", e => {
+  const li = e.target.closest(".key li"); if (li) { keyHover = null; zoomToPart(li.dataset.part); return; } if (e.target.id === "quizOpen") { $("quiz").innerHTML = resultHTML(); $("quiz").hidden = false; showInfo(selected); } });
+$("quiz").addEventListener("click", e => {
+  if (e.target.id === "quizClose") { $("quiz").hidden = true; showInfo(selected); return; }
+  const b = e.target.closest(".fix"); if (b && playing) playScenario(playing, { fix: b.dataset.fix });   // replays with the fix: the live numbers change
+});
+$("quiz").addEventListener("input", e => { if (e.target.id === "amp") $("ampVal").textContent = "×" + e.target.value; });
+$("quiz").addEventListener("change", e => { if (e.target.id === "amp") playScenario("bullwhip", { amp: +e.target.value }); });
+
+// ----- Player: pause / replay / speed -----
+function setPaused(p) {
+  paused = p;
+  $("pp").textContent = p ? T().ui.play : T().ui.pause;
+  if (voice && !voice.ended) p ? voice.pause() : voice.play().catch(() => {});   // a finished voice must not restart
+}
+$("pp").addEventListener("click", () => setPaused(!paused));
+$("creditsBtn").addEventListener("click", () => $("creditsBox").showModal());
+$("creditsClose").addEventListener("click", () => $("creditsBox").close());
+$("replay").addEventListener("click", () => playing && playScenario(playing, { fix: runOpts.fix, amp: runOpts.amp }));
+document.querySelectorAll(".spd").forEach(b => b.addEventListener("click", () => {
+  speed = +b.dataset.s;
+  if (voice) voice.playbackRate = speed;
+  document.querySelectorAll(".spd").forEach(x => x.classList.toggle("on", x === b));
+}));
+
+// ----- Guided tour: plays every scenario in story order, waits for the voice, then moves on -----
+const TOUR = ["normal", "bullwhip", "stockout", "clot", "hubfail", "fever", "safety", "excess"];
+let tourId = 0, touring = false, doneWaiter = null;
+async function startTour() {
+  const id = ++tourId;
+  touring = true;
+  for (const key of TOUR) {
+    const done = new Promise(r => doneWaiter = r);
+    playScenario(key, { tour: true });
+    await done;
+    await voiceEnded();
+    await sleep(3000);                           // a moment to read the lesson
+    if (id !== tourId) return;
+  }
+  stopTour();
+}
+function stopTour() {
+  if (!touring) return;
+  tourId++;
+  touring = false;
+  buildTabs();
+}
+
+// ----- Direct links for the CV: site/#bullwhip opens that scenario, #tour starts the tour, ?lang=ar = Arabic -----
+function openFromLink() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "tour") startTour();
+  else if (TEXT.en.scenarios[h]) playScenario(h);
+}
+addEventListener("hashchange", openFromLink);
+
+// ----- NORMAL / BULLWHIP / STOCKOUT / CLOT: wound orders white cells from the bone marrow -----
+let route = null, orderTime = 0;
+async function sendOrder() {                     // yellow ball travels backwards to the factory
+  kpiAdd("orders");
+  const order = ball(0.015, COLORS.order);
+  fx.add(order);
+  await travel(order, route, 1, 0, 1600);
+  fx.remove(order);
+  const core = spots.marrow.userData.core, before = core.material.color.getHex();
+  core.material.color.set(COLORS.order);
+  sleep(500 / SLOW).then(() => core.material.color.set(before));   // scenario clock: pauses, and is cancelled by Stop
+}
+// Each delivered cell updates the numbers: fill rate, excess, and lead time (first delivery)
+function cellDelivered() {
+  const delivered = (kpi._delivered = (kpi._delivered || 0) + 1);
+  kpiSet("fill", Math.min(delivered, kpi.needed) / kpi.needed * 100);
+  kpiSet("excess", Math.max(0, delivered - kpi.needed));
+  if (kpi.lead == null) kpiSet("lead", simSeconds(orderTime));
+}
+// Ship cells along a road. from/to (0..1) = where on the road they start/stop (to < 1 = blocked)
+async function shipCells(count, gap, id, onArrive, { from = 0, to = 1, curve = route } = {}) {
+  const trips = [];
+  for (let i = 0; i < count; i++) {
+    if (id !== runId) return;
+    kpiAdd("shipped");
+    const cell = ball(0.012, COLORS.cell);
+    fx.add(cell);
+    trips.push(travel(cell, curve, from, to, (2200 + Math.random() * 600) * (to - from)).then(() => {
+      if (id !== runId) return;
+      const end = curve.getPointAt(to);
+      cell.position.set(end.x + (Math.random() - .5) * .05, end.y + (Math.random() - .5) * .05, end.z + Math.random() * .02);
+      onArrive();
+    }));
+    await sleep(gap);
+  }
+  await Promise.all(trips);
+}
+
+async function playSupply(id, key, fix) {
+  spots.marrow.visible = true;
+  // Real road: thigh → femoral artery → iliac → aorta → heart → left arm arteries → wound
+  route = arteryRoad([partPosition(PLACES.marrow), "Femoral artery.l", "External iliac artery.l", "Common iliac artery.l",
+                      "Abdominal aorta", "Thoracic aorta", partPosition(PLACES.heart),
+                      "Left subclavian artery", "Axillary artery.l", "Brachial artery.l", partPosition(PLACES.wound)]);
+  drawRoad(route, COLORS.road);
+  frame(route.getPoints(40), VIEWS.arm);
+  showTags([[partPosition(PLACES.marrow), "factory"], [partPosition(PLACES.wound), "customer"], [route.getPointAt(0.42), "road"]]);
+  const woundMark = ball(0.022, 0x991b1b);
+  woundMark.position.copy(route.getPointAt(1));
+  const swelling = ball(0.03, 0xef4444, 0.25);
+  swelling.position.copy(woundMark.position);
+  swelling.scale.setScalar(0.01);
+  fx.add(woundMark, swelling);
+  let arrived = 0;
+  const heal = level => woundMark.scale.setScalar(Math.max(level, 0.15));
+  const healed = n => () => { cellDelivered(); heal(1 - ++arrived / n); };
+
+  await sleep(1300); if (id !== runId) return;
+  if (key === "stockout" && fix !== "reserve") spots.marrow.userData.core.material.color.set(COLORS.weak);
+  caption("order");
+  orderTime = simNow;
+  await sendOrder(); if (id !== runId) return;
+
+  if (key === "normal") {
+    caption("ship");
+    await shipCells(8, 250, id, healed(8));
+    alertAt("done", route.getPointAt(1), "good");
+  }
+  if (key === "bullwhip") {
+    const amp = fix === "share" ? 1 : fix === "small" ? 2 : fix === "more" ? 8 : runOpts.amp || 5;   // how much the order gets inflated
+    if (amp > 1) {
+      caption("amplify");
+      alertAt("amplify", partPosition(PLACES.marrow), "warn", amp);
+      await Promise.all(Array.from({ length: amp - 1 }, (_, i) => sleep(250 * i).then(sendOrder)));
+      if (id !== runId) return;
+    }
+    caption("ship");
+    await shipCells(8 * amp, amp > 1 ? 350 / amp : 250, id, () => {
+      cellDelivered();
+      arrived++;
+      heal(1 - arrived / 8);
+      swelling.scale.setScalar(Math.min(Math.max(0, arrived - 8) * 0.1, 3.5));   // only the EXTRA cells swell
+    });
+    if (id !== runId) return;
+    if (amp > 1) alertAt("done", route.getPointAt(1), amp <= 2 ? "warn" : "bad", 8 * amp - 8); else alertAt("fixed", route.getPointAt(1), "good");
+  }
+  if (key === "stockout") {
+    caption("ship");
+    if (fix === "reserve") {                     // stock already waits near the customer: short trip, full order
+      const reserve = stockBall(route.getPointAt(0.8), COLORS.cell, 1);
+      await shipCells(8, 150, id, () => { healed(8)(); reserve.scale.setScalar(Math.max(1 - arrived / 8, 0.05)); }, { from: 0.8 });
+    } else if (fix === "boost") {                // medicine speeds the factory up, but it takes time
+      await sleep(1800); if (id !== runId) return;
+      spots.marrow.userData.core.material.color.set(COLORS.spot);
+      await shipCells(8, 250, id, healed(8));
+    } else {
+      await shipCells(2, 700, id, () => { cellDelivered(); heal(1 - ++arrived * 0.1); });
+    }
+    if (id !== runId) return;
+    if (arrived < 8) alertAt("short", partPosition(PLACES.marrow), "bad", arrived); else alertAt("fixed", route.getPointAt(1), "good");
+  }
+  if (key === "clot") {
+    caption("clot");
+    const clot = ball(0.022, COLORS.clot);
+    clot.position.copy(route.getPointAt(0.74));
+    fx.add(clot);
+    for (let s = 0.1; s <= 1; s += 0.1) { clot.scale.setScalar(s); await sleep(60); }
+    if (id !== runId) return;
+    alertAt("block", clot.position, "bad");
+    caption("ship");
+    if (fix === "reroute") {                     // side road around the clot
+      const detour = detourAround(route, 0.66, 0.84);
+      drawRoad(detour, COLORS.road, 0.7);
+      await shipCells(8, 250, id, healed(8), { curve: detour });
+    } else if (fix === "clear") {                // medicine dissolves the clot, then the road is open
+      await sleep(900); if (id !== runId) return;
+      for (let s = 1; s > 0.05; s -= 0.1) { clot.scale.setScalar(s); await sleep(80); }
+      fx.remove(clot);
+      await shipCells(8, 250, id, healed(8));
+    } else {
+      await shipCells(fix === "more" ? 28 : 14, 180, id, () => kpiAdd("transit"), { to: 0.71 });   // stuck before the clot
+    }
+    if (id !== runId) return;
+    if (arrived >= 8) alertAt("fixed", route.getPointAt(1), "good");
+  }
+  if (id !== runId) return;
+  caption("done");
+}
+
+// ----- SAFETY STOCK: liver stores sugar after a meal, feeds the brain later -----
+async function playSafety(id, key, fix) {
+  const noStock = fix === "cut";                 // test: what if the warehouse keeps nothing?
+  const gut = gutPosition(), liver = partPosition(PLACES.liver), brain = partPosition(PLACES.brain);
+  const toLiver = curveOf([gut, gut.clone().lerp(liver, 0.5).add(V(0, 0.03, 0.03)), liver]);
+  const toBrain = arteryRoad([liver, partPosition(PLACES.heart), "Ascending aorta", "Left common carotid artery", brain]);
+  drawRoad(toLiver, COLORS.sugar);
+  drawRoad(toBrain, COLORS.road);
+  frame([...toLiver.getPoints(10), ...toBrain.getPoints(40)], VIEWS.torso);
+  showTags([[gut, "supplier"], [liver, "warehouse"], [brain, "customer"]]);
+  const half = fix === "half";                   // test: a smaller buffer
+  let level = noStock ? 0.05 : 0.3;
+  const stock = stockBall(liver, COLORS.sugar, level);
+  if (noStock) kpiSet("stock", 0);
+  await sleep(1300); if (id !== runId) return;
+
+  caption("eat");
+  await flow(toLiver, 12, 150, COLORS.sugar, id, () => {
+    if (noStock) return;                         // nothing is kept
+    stock.scale.setScalar(level += half ? 0.05 : 0.1);
+    kpiSet("stock", Math.min(kpi.stock + (half ? 3 : 6), 100));
+  });
+  if (id !== runId) return;
+  caption("store"); await sleep(2000); if (id !== runId) return;
+  caption("wait");
+  for (let h = 1; h <= 6; h++) {
+    kpiSet("hours", h);
+    if (noStock) kpiSet("brainFill", 100 - h * 13);   // the brain starts to run short
+    else if (half && h > 4) kpiSet("brainFill", 100 - (h - 4) * 10);   // small buffer: runs a bit short at the end
+    await sleep(370); if (id !== runId) return;
+  }
+  caption("release");
+  alertAt(noStock ? "empty" : "release", noStock ? brain : liver, noStock ? "bad" : "good");
+  if (!noStock) await flow(toBrain, 10, 300, COLORS.sugar, id, () => {
+    stock.scale.setScalar(level = Math.max(level - 0.1, 0.4));
+    kpiSet("stock", Math.max(kpi.stock - 6, 0));
+  }, 2200);
+  else await sleep(1500);
+  if (id !== runId) return;
+  caption("done");
+}
+
+// ----- EXCESS INVENTORY: too much food fills the liver, overflow goes to fat -----
+async function playExcess(id, key, fix) {
+  const gut = gutPosition(), liver = partPosition(PLACES.liver), fatPos = partPosition(PLACES.fat);
+  const toLiver = curveOf([gut, gut.clone().lerp(liver, 0.5).add(V(0, 0.03, 0.03)), liver]);
+  const toFat = curveOf([liver, liver.clone().lerp(fatPos, 0.5).add(V(0, -0.02, 0.04)), fatPos]);
+  drawRoad(toLiver, COLORS.sugar);
+  drawRoad(toFat, COLORS.fat);
+  frame([...toLiver.getPoints(10), ...toFat.getPoints(10)], VIEWS.torso);
+  showTags([[gut, "supplier"], [liver, "warehouse"], [fatPos, "overflow"]]);
+  let level = 0.4, fatLevel = 0.3;
+  const stock = stockBall(liver, COLORS.sugar, level);
+  const fat = stockBall(fatPos, COLORS.fat, fatLevel);
+  await sleep(1300); if (id !== runId) return;
+
+  caption("eat");
+  await flow(toLiver, fix === "match" ? 6 : 14, 120, COLORS.sugar, id, () => {   // "match" = order only what's needed
+    stock.scale.setScalar(level = Math.min(level + 0.09, 1.6));
+    kpiSet("capacity", Math.min(kpi.capacity + 5, 100));
+  });
+  if (id !== runId) return;
+  if (fix === "match") { alertAt("fixed", liver, "good"); caption("done"); return; }
+  caption("full");
+  alertAt("full", liver, "warn");
+  kpiSet("capacity", 100);
+  stock.material.color.set(COLORS.order);
+  await sleep(1500); if (id !== runId) return;
+  caption("overflow");
+  const costPerUnit = fix === "rent" ? 3 : 1.5;  // rented storage costs more per unit
+  await Promise.all([
+    flow(toLiver, 24, 140, COLORS.sugar, id),
+    sleep(900).then(() => flow(toFat, 24, 140, COLORS.fat, id, () => {
+      fat.scale.setScalar(fatLevel = Math.min(fatLevel + 0.12, 3.2));
+      kpiAdd("overflow");
+      kpiSet("holding", Math.round(kpi.overflow * costPerUnit));
+    }))
+  ]);
+  if (id !== runId) return;
+  caption("done");
+}
+
+// ----- SINGLE POINT OF FAILURE: the heart pumps to everything, then stops -----
+async function playHubFail(id, key, fix) {
+  spots.heart.visible = true;
+  const heart = partPosition(PLACES.heart);
+  const roads = limbArteries().map(items => arteryRoad([heart, ...items]));
+  const tubes = roads.map(r => drawRoad(r, COLORS.road));
+  frame(roads.flatMap(r => r.getPoints(30)), VIEWS.full);
+  showTags([[heart, "hub"], [roads[1].getPointAt(1), "store"]]);
+  const stores = roads.map(r => {                // a green "store" at the end of every road = a customer being served
+    const s = ball(0.02, 0x16a34a);
+    s.position.copy(r.getPointAt(1));
+    s.userData.store = true;
+    fx.add(s);
+    return s;
+  });
+  await sleep(1300); if (id !== runId) return;
+
+  caption("flow");
+  kpiSet("served", 5);
+  let pumping = true, sent = 0;
+  const pump = async () => {                     // keep sending blood down every road
+    for (let i = 0; pumping && id === runId; i++) {
+      const b = ball(0.009, COLORS.blood);
+      fx.add(b);
+      travel(b, roads[i % roads.length], 0, 1, 1800).then(() => fx.remove(b));
+      sent++;
+      await sleep(60);
+    }
+  };
+  const meter = async () => {                    // flow KPI = blood sent per beat of the meter
+    while (pumping && id === runId) { await sleep(1000); if (pumping) { kpiSet("flow", sent); sent = 0; } }
+  };
+  pump(); meter();
+  await sleep(4500); if (id !== runId) return;
+
+  pumping = false;
+  caption("fail");
+  movers = [];
+  fx.children.forEach(o => { if (o.renderOrder === 10 && !o.userData.store) o.material.color.set(COLORS.weak); });
+  tubes.forEach(t => t.material.opacity = 0.12);
+  spots.heart.userData.core.material.color.set(COLORS.weak);
+  spots.heart.userData.ring.visible = false;
+  heartStopped = true;                           // the real heart stops beating...
+  heartColor(0x64748b);                          // ...and goes grey
+  kpiSet("flow", 0);
+  alertAt("fail", heart, "bad");
+  for (let i = 0; i < stores.length; i++) {      // domino: every store goes dark, one after another
+    await sleep(350); if (id !== runId) return;
+    stores[i].material.color.set(0x334155);
+    kpiSet("served", stores.length - 1 - i);
+  }
+  kpiSet("network", false);
+  await sleep(2000); if (id !== runId) return;
+
+  if (fix === "restart") {                       // emergency plan: CPR + defibrillator restart the hub
+    heartStopped = false;
+    heartColor(ORGAN_LOOK.heart.color);
+    stores.forEach(s => s.material.color.set(0x16a34a));
+    alertAt("restart", heart, "good");
+    spots.heart.userData.core.material.color.set(COLORS.spot);
+    spots.heart.userData.ring.visible = true;
+    tubes.forEach(t => t.material.opacity = 0.45);
+    kpiSet("served", 5); kpiSet("network", true);
+    pumping = true; sent = 0;
+    pump(); meter();
+    await sleep(3000); if (id !== runId) return;
+  }
+  caption("done");
+}
+
+// ----- PLANNING ERROR: the brain sets the temperature target too high -----
+async function playFever(id, key, fix) {
+  spots.brain.visible = true;
+  const brain = partPosition(PLACES.brain), heart = partPosition(PLACES.heart);
+  const roads = limbArteries().slice(1).map(items => arteryRoad([brain, "Left common carotid artery", heart, ...items]));
+  roads.forEach(r => drawRoad(r, COLORS.heat, 0.3));
+  frame(roads.flatMap(r => r.getPoints(30)), VIEWS.full);
+  showTags([[brain, "planner"], [heart, "team"]]);
+  await sleep(1300); if (id !== runId) return;
+
+  caption("target"); await sleep(2400); if (id !== runId) return;
+  caption("error");
+  spots.brain.userData.core.material.color.set(0xdc2626);
+  kpiSet("target", 41); kpiSet("planErr", 4);
+  alertAt("error", brain, "bad");
+  await sleep(2200); if (id !== runId) return;
+  if (fix === "correct") {                       // medicine fixes the plan: target back near 37
+    spots.brain.userData.core.material.color.set(COLORS.spot);
+    kpiSet("target", 37.5); kpiSet("planErr", 0.5);
+    alertAt("fixed", brain, "good");
+  }
+  caption("work");
+  const goal = fix === "correct" ? 37.5 : fix === "harder" ? 41 : 40.6;
+  const step = fix === "harder" ? 0.8 : 0.6, effort = fix === "correct" ? 2 : fix === "harder" ? 12 : 7;
+  warmTarget = fix === "correct" ? 0.2 : 1;
+  for (let n = 0; n < 6; n++) {
+    roads.forEach(r => flow(r, fix === "harder" ? 2 : 1, 120, COLORS.heat, id, () => {}, 1600));
+    kpiSet("actual", Math.min(kpi.actual + step, goal));
+    kpiSet("energy", kpi.energy + effort);
+    await sleep(600); if (id !== runId) return;
+  }
+  await sleep(1500); if (id !== runId) return;
+  caption("done");
+}
+// =====================================================================
+// 11) LANGUAGE SWITCH: re-write every text on the page
+// =====================================================================
+function buildTabs() {
+  const list = $("scenarios"), ui = T().ui;
+  list.innerHTML = "";
+  const tour = document.createElement("button");
+  tour.className = "tourbtn";
+  tour.textContent = touring ? ui.tourStop : ui.tour;
+  tour.addEventListener("click", () => touring ? goHome() : startTour());
+  list.append(tour);
+  list.insertAdjacentHTML("beforeend", `<div class="label">${ui.watch}</div>`);
+  for (const [key, S] of Object.entries(T().scenarios)) {
+    const box = document.createElement("div");
+    box.className = "scenario" + ((playing === key || $("start").dataset.key === key) ? " open" : "");
+    box.dataset.key = key;
+    const testing = playing === key && isTest();   // testing a fix: show what's being tested instead of the steps
+    const tested = !testing ? "" : runOpts.fix ? S.fixes[runOpts.fix].label : `${ui.amp} ×${runOpts.amp}`;
+    box.innerHTML = `<h3>${S.title}</h3><div class="more"><p><b>${ui.scm}:</b> ${S.scm}</p><p><b>${ui.body}:</b> ${S.body}</p>` +
+      (testing ? `<p class="testing">${ui.testing} ${tested}</p>`
+               : `<ul class="steps">${Object.values(S.steps).map(s => `<li>${s}</li>`).join("")}</ul>`) + `</div>`;
+    box.addEventListener("click", e => {
+      const r = box.getBoundingClientRect();
+      playing === key ? goHome() : playScenario(key);                    // click again = stop
+      // the list may have been rebuilt, so put the ripple in the row that's on screen now
+      document.querySelector(`.scenario[data-key="${key}"]`)?.insertAdjacentHTML("beforeend",
+        `<span class="rip" onanimationend="this.remove()" style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px"></span>`);
+    });
+    list.appendChild(box);
+  }
+}
+function refreshButtons() {
+  const ui = T().ui;
+  $("xray").textContent = xrayManual ? ui.hideSkel : ui.showSkel;
+  $("xray").classList.toggle("on", xrayManual);
+  $("back").textContent = ui.back;
+  $("lang").textContent = ui.lang;
+  $("pp").textContent = paused ? ui.play : ui.pause;
+  $("replay").textContent = ui.replay;
+  $("speedLbl").textContent = ui.speed;
+  $("madeBy").textContent = ui.madeBy; $("creditsBtn").textContent = ui.credits; $("creditsTitle").textContent = ui.credits; $("notMedical").textContent = ui.notMedical;
+}
+function applyLanguage() {
+  const ui = T().ui;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  if ($("loading")) $("loading").textContent = ui.loading;
+  $("kpiTitle").textContent = ui.kpiTitle;
+  $("startLabel").textContent = ui.scenario;
+  $("startBtn").textContent = ui.start;
+  refreshButtons();
+  buildTabs();
+  refreshStartBox();
+  showInfo(hovered || selected);
+  Object.keys(kpi).forEach(id => { if (!id.startsWith("_")) drawKpi(id, false); });
+  markSteps();
+  tags.forEach(t => t.el.textContent = ui.tags[t.el.dataset.name]);
+}
+// Magnetic buttons: lean up to 6 px toward the cursor while it is over them
+addEventListener("pointermove", e => {
+  const b = e.target.closest?.(".tourbtn, #startBtn");
+  document.querySelectorAll(".tourbtn, #startBtn").forEach(x => { if (x !== b) { x.style.removeProperty("--mx"); x.style.removeProperty("--my"); } });
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  b.style.setProperty("--mx", ((e.clientX - r.left - r.width / 2) / r.width * 12).toFixed(1) + "px");
+  b.style.setProperty("--my", ((e.clientY - r.top - r.height / 2) / r.height * 8).toFixed(1) + "px");
+});
+// Tilt card: the right info card leans slightly toward the mouse, with a small light under the cursor (not on touch, not if the user asked for less motion)
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+$("card").addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse" || calm.matches) return;
+  const r = $("card").getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  $("card").style.setProperty("--ry", (x * 5).toFixed(2) + "deg");    // up to ±2.5°
+  $("card").style.setProperty("--rx", (-y * 4).toFixed(2) + "deg");   // up to ±2°
+  $("cardLight").style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  $("cardLight").classList.add("on");
+});
+$("card").addEventListener("pointerleave", () => { $("card").style.removeProperty("--rx"); $("card").style.removeProperty("--ry"); $("cardLight").classList.remove("on"); });
+$("lang").addEventListener("click", () => { lang = lang === "en" ? "ar" : "en"; applyLanguage(); });applyLanguage();
+
+// The side boxes cover part of the screen, so the 3D picture is centered in the FREE space between them
+let PANEL, FREE = { w: 1, h: 1 };       // PANEL = pixels covered by the boxes, FREE = share of the screen left
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  const bar = $("kpis").style.display === "block" ? (W <= 760 ? 85 : 100) : 0;   // the numbers bar sits at the bottom while a scenario runs
+  PANEL = W <= 760 ? { left: 0, right: 0, top: H * 0.26 + 10, bottom: H * 0.3 + 30 + bar }  // same sizes as the CSS @media
+        : W <= 1100 ? { left: 220, right: 300, top: 80, bottom: 70 + bar }
+        : { left: 270, right: 350, top: 80, bottom: 70 + bar };   // top = room for the floating labels
+  FREE = { w: Math.max((W - PANEL.left - PANEL.right) / W, 0.35), h: Math.max((H - PANEL.top - PANEL.bottom) / H, 0.3) };
+  camera.aspect = W / H;
+  camera.setViewOffset(W, H, (PANEL.right - PANEL.left) / 2, (PANEL.bottom - PANEL.top) / 2, W, H);
+  camera.updateProjectionMatrix();
+  renderer.setSize(W, H);
+}
+addEventListener("resize", layout);
+layout();
+
+// =====================================================================
+// 12) EVERY FRAME (~60 times a second)
+// =====================================================================
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;   // no big jump after switching tabs
+
+  breath.value = 0.007 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 4.5));    // one breath every ~4.5 s
+
+  // "Going inside": the see-through bubble grows while zoomed in / in a scenario, shrinks at home
+  const open = xrayManual || mode !== "home";
+  const r = reveal.radius.value;
+  reveal.radius.value = open ? Math.min(r + dt * 1.1, 2.6) : Math.max(r - dt * 2.5, 0);
+  skin.depthWrite = reveal.radius.value < 0.01;
+  if (skeleton) skeleton.visible = reveal.radius.value > 0.01;
+  organs.visible = reveal.radius.value > 0.01;               // organs only show "inside"
+
+  if (heartPivot) {                                          // heartbeat: ~70 beats per minute
+    const beat = heartStopped ? 0 : Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15)), 8);
+    heartPivot.scale.setScalar(1 + 0.07 * beat);
+  }
+
+  warm += (warmTarget - warm) * Math.min(dt * 1.5, 1);                     // fever: skin turns pink
+  skin.color.copy(WHITE).lerp(WARM, warm);
+
+  for (const [k, spot] of Object.entries(spots)) {
+    const lit = k === (hovered || keyHover);
+    spot.scale.setScalar(THREE.MathUtils.lerp(spot.scale.x, lit ? 1.8 : 1, 0.2));   // hovered spot grows
+    const wave = 0.5 + 0.5 * Math.sin(t * 1.6 + spot.position.y * 4);          // slow, calm glow (each spot a bit out of step)
+    spot.userData.ring.scale.setScalar(lit ? 1.35 : 0.95 + 0.2 * wave);   // soft halo, kept close to the dot
+    spot.userData.ring.material.opacity = lit ? 0.45 : 0.18 + 0.17 * wave;
+  }
+
+  torch.position.copy(camera.position);                                      // shine from the viewer's eye...
+  torch.target.position.lerp(torchAim, Math.min(dt * 8, 1));               // ...to where the mouse points, gliding after it
+  torch.intensity += ((!torchOn ? 0 : mode === "home" || mode === "part" ? 1.8 : 1) - torch.intensity) * Math.min(dt * 3, 1);
+  for (const m of mist) {                                                    // mist drifts slowly sideways and loops
+    const u = m.userData;
+    u.x += u.speed * dt; if (u.x > 3.5) u.x = -3.5;
+    m.position.set(u.x, 0.35 + 0.1 * Math.sin(t * 0.3 + u.phase), u.z);
+  }
+  const now = performance.now();
+  if (!paused) simNow += dt * 1000 * speed * (now < slowUntil ? 0.35 : 1);   // scenario clock (frozen while paused, slower at key moments)
+  pulses = pulses.filter(p => {                              // shockwave rings grow and fade
+    const k = (now - p.start) / p.ms;
+    if (k < 0) { p.mesh.visible = false; return true; }
+    p.mesh.visible = true;
+    p.mesh.scale.setScalar(1 + k * 5);
+    p.mesh.material.opacity = 0.6 * (1 - k);
+    if (k >= 1) { fx.remove(p.mesh); return false; }
+    return true;
+  });
+  const due = timers.filter(x => x.at <= simNow);
+  timers = timers.filter(x => x.at > simNow);
+  due.forEach(x => x.r());
+
+  const finished = [];
+  movers = movers.filter(m => {
+    const k = Math.min((simNow - m.start) / m.ms, 1);
+    m.obj.position.copy(m.curve.getPointAt(m.from + (m.to - m.from) * k));
+    if (k >= 1) { finished.push(m); return false; }
+    return true;
+  });
+  finished.forEach(m => m.done());
+
+  if (flight) {
+    const k = Math.min((performance.now() - flight.start) / flight.ms, 1);
+    camera.position.lerpVectors(flight.fromPos, flight.toPos, ease(k));
+    look.lerpVectors(flight.fromLook, flight.toLook, ease(k));
+    camera.fov = 35 - 5 * Math.sin(Math.PI * k);
+    camera.updateProjectionMatrix();
+    if (k === 1) flight = null;
+  }
+  camera.lookAt(look);
+  camera.updateMatrixWorld();
+  for (const t of tags) {                                    // keep each SCM label next to its body part
+    const p = t.pos.clone().project(camera);
+    t.el.style.transform = `translate(${(p.x + 1) / 2 * innerWidth}px, ${(1 - p.y) / 2 * innerHeight}px) translate(-50%, calc(-100% - 30px))`;   // label sits above, its pointer line ends on the part
+  }
+  const litKey = hovered || keyHover;
+  $("hoverTag").hidden = !(litKey && spots[litKey]?.visible);   // no label for a hidden spot
+  if (!$("hoverTag").hidden) {
+    $("hoverTag").textContent = T().parts[litKey].name;
+    const p = spots[litKey].position.clone().project(camera);
+    $("hoverTag").style.transform = `translate(${(p.x + 1) / 2 * innerWidth}px, ${(1 - p.y) / 2 * innerHeight}px) translate(-50%, calc(-100% - 30px))`;
+  }
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
